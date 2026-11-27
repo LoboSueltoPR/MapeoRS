@@ -79,9 +79,15 @@ function edBoton() {
 }
 
 // ── Equipos relevados desde cada PC ────────────────────────
+function edValida(a) {
+  // Solo registros con forma de venir del pfSense: MAC válida e IP de la LAN de la Región (192.168.0.0/23)
+  return a && typeof a.mac === 'string' && /^([0-9a-f]{1,2}:){5}[0-9a-f]{1,2}$/i.test(a.mac)
+    && typeof a.ip === 'string' && /^192\.168\.[01]\.\d{1,3}$/.test(a.ip)
+    && (!a.dispositivo || /^D\d+$/.test(a.dispositivo));
+}
 function edPendientes() {
   const hechas = new Set((S.altasHechas || []).map(m => m.toLowerCase()));
-  return ALTAS.filter(a => a && a.mac && !hechas.has(a.mac.toLowerCase()));
+  return ALTAS.filter(a => edValida(a) && !hechas.has(a.mac.toLowerCase()));
 }
 function edPintarPendientes() {
   const b = document.getElementById('btn-altas'); if (!b) return;
