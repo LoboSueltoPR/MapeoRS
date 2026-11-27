@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // El mapa (sin cambios respecto de la versión del 5/6/2026)
+    match /maps/shared {
+      allow read, write: if true;
+    }
+
+    // Estado de red que publica el pfSense de la Región (monitor_red.php, cada 2 min)
+    match /maps/estado {
+      allow read: if true;
+      allow write: if request.resource.data.fuente == 'pfsense-rs1'
+                   && request.resource.data.keys().hasOnly(['ts', 'fuente', 'duracion_s', 'resumen', 'hosts', 'no_registrados', 'gateways']);
+    }
+  }
+}
