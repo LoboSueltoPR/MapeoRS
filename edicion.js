@@ -183,6 +183,11 @@ function edInyectarUI() {
     #btn-altas:hover { background:#244BA6; border-color:#244BA6; }
     .ed-ayuda { color:var(--grafito); font-size:.82rem; margin:-8px 0 14px; line-height:1.45; }
     #ed-error { color:var(--mal); font-size:.82rem; min-height:1.2em; margin-top:6px; }
+    .ed-registrar { padding:14px 16px 4px; }
+    .ed-reg-btn { display:flex; align-items:center; justify-content:center; gap:7px; padding:9px 12px; border-radius:var(--r);
+      background:var(--accent); color:#fff; text-decoration:none; font-size:.84rem; font-weight:600; transition:background .15s, transform .1s; }
+    .ed-reg-btn:hover { background:#244BA6; } .ed-reg-btn:active { transform:translateY(1px); }
+    .ed-registrar small { display:block; color:var(--grafito); font-size:.74rem; line-height:1.4; margin-top:7px; }
   `;
   document.head.appendChild(css);
 
@@ -201,6 +206,21 @@ function edInyectarUI() {
   registrar.title = 'Abre la página para registrar en el mapa la PC desde la que estás (solo funciona dentro de la red de la Región)';
   registrar.innerHTML = ico('monitor-check') + '<span class="lbl-t">Registrar esta PC</span>';
   registrar.style.textDecoration = 'none';
+  // En el detalle de cada equipo: "Registrar esta PC acá" → registra la máquina desde la que se aprieta en ESE equipo
+  const _renderDetail = renderDetail;
+  renderDetail = function (id) {
+    _renderDetail.apply(this, arguments);
+    const d = id && S.devices.find(x => x.id === id);
+    const wrap = document.getElementById('detail-wrap');
+    if (!d || !wrap || wrap.querySelector('.ed-registrar')) return;
+    const bloque = document.createElement('div');
+    bloque.className = 'ed-registrar';
+    bloque.innerHTML = `<a class="ed-reg-btn" href="http://192.168.1.17/alta.php?d=${encodeURIComponent(d.id)}&auto=1" target="_blank" rel="noopener">${ico('monitor-check')}Registrar esta PC acá</a>
+      <small>Apretalo desde la PC que corresponde a «${esc(d.name)}»: se cargan su IP y su MAC en este equipo. Solo funciona dentro de la red de la Región.</small>`;
+    const acciones = wrap.querySelector('.d-actions');
+    acciones ? acciones.before(bloque) : wrap.appendChild(bloque);
+  };
+
   const save = document.getElementById('btn-save');
   header.insertBefore(registrar, save); header.insertBefore(altas, save); header.insertBefore(lock, save);
   document.querySelector('.grupo[aria-label="Agregar al plano"]')?.classList.add('grupo-edicion');
