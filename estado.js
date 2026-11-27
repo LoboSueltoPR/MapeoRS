@@ -170,7 +170,8 @@ function estPintarBarra() {
   if (EST) {
     const r = EST.resumen || {};
     const gws = (EST.gateways || []).map(g => `<span class="${g.estado === 'online' ? 'ok' : 'mal'}" title="pérdida ${esc(String(g.perdida))} · ${esc(String(g.rtt))}">${esc(g.nombre)}</span>`).join(' ');
-    pill.innerHTML = `<span class="${estMonitorViejo() ? 'mal' : 'ok'}">●</span> ${r.arriba ?? '?'}/${r.registrados ?? '?'} en línea · ${gws} · <small>${estHace(EST.ts)}</small>`;
+    const num = v => Number.isFinite(Number(v)) ? String(Number(v)) : '?';
+    pill.innerHTML = `<span class="${estMonitorViejo() ? 'mal' : 'ok'}">●</span> ${num(r.arriba)}/${num(r.registrados)} en línea · ${gws} · <small>${esc(estHace(Number(EST.ts)))}</small>`;
   } else pill.innerHTML = '<span class="mal">●</span> sin datos';
 }
 
