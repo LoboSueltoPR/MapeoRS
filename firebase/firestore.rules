@@ -1,9 +1,12 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // El mapa (sin cambios respecto de la versión del 5/6/2026)
+    // El mapa: lo ve cualquiera; solo lo edita el usuario editor (se desbloquea con contraseña en MapeoRS)
     match /maps/shared {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if request.auth != null
+                   && request.auth.token.email == 'sistemas@regionsanitaria1.ar'
+                   && request.auth.uid == '1lIGYooJ2BYQNhcNaLQgQh7WYhM2';
     }
 
     // Estado de red que publica el pfSense de la Región (monitor_red.php, cada 2 min)
@@ -11,6 +14,13 @@ service cloud.firestore {
       allow read: if true;
       allow write: if request.resource.data.fuente == 'pfsense-rs1'
                    && request.resource.data.keys().hasOnly(['ts', 'fuente', 'duracion_s', 'resumen', 'hosts', 'no_registrados', 'gateways']);
+    }
+
+    // Equipos registrados desde cada PC con http://192.168.1.17/alta.php (temporal, mientras dure el relevamiento)
+    match /maps/altas {
+      allow read: if true;
+      allow write: if request.resource.data.fuente == 'pfsense-rs1'
+                   && request.resource.data.keys().hasOnly(['ts', 'fuente', 'altas']);
     }
   }
 }

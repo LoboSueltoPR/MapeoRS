@@ -612,6 +612,7 @@ main { display:flex; flex:1; overflow:hidden; }
 <!-- Firebase SDK -->
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 <!-- ══════════════════════════════════════════════════════ -->
 <script>
 // ── CONFIG ────────────────────────────────────────────────
@@ -759,6 +760,7 @@ async function saveToFirebase() {
       cables:  S.cables,
       areas:   S.areas,
       seq:     S.seq,
+      altasHechas: S.altasHechas || [],
       savedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
     const ts = new Date().toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit' });
@@ -788,6 +790,7 @@ async function loadFromFirebase() {
     S.cables  = Array.isArray(d.cables)  ? d.cables  : [];
     S.areas   = Array.isArray(d.areas)   ? d.areas   : [];
     S.seq     = d.seq || 1;
+    S.altasHechas = Array.isArray(d.altasHechas) ? d.altasHechas : [];
     _saveLocal();
     render();
     const ts = d.savedAt?.toDate?.().toLocaleDateString('es-AR', { day:'numeric', month:'numeric', year:'numeric' }) || '';
@@ -1703,7 +1706,7 @@ function makeDraggable(el, device) {
   let sx, sy, dx, dy;
 
   el.addEventListener('mousedown', e => {
-    if (e.button !== 0 || S.mode !== 'sel') return;
+    if (e.button !== 0 || S.mode !== 'sel' || window.soloLectura) return;
     e.stopPropagation(); e.preventDefault();
     down = true; moved = false;
     sx = e.clientX; sy = e.clientY;
@@ -1797,5 +1800,6 @@ function flashBtn(id, label) {
 window.addEventListener('beforeunload', saveStorage);
 </script>
 <script src="estado.js"></script>
+<script src="edicion.js"></script>
 </body>
 </html>
