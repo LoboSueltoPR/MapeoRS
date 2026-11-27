@@ -3,287 +3,353 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MapeoRS — Red de Infraestructura</title>
+<title>MapeoRS — Red de la Región Sanitaria I</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
 
+/* Mesa de dibujo: el plano es papel, la interfaz es la mesa y la tinta */
 :root {
-  --bg: #0f1117;
-  --surface: #1a1d27;
-  --surface2: #22263a;
-  --border: #2d3250;
-  --accent: #4f8ef7;
-  --danger: #ef4444;
-  --success: #22c55e;
-  --warn: #f59e0b;
-  --text: #e2e8f0;
-  --muted: #64748b;
+  --mesa:    #E4E9EF;   /* fondo del área del plano */
+  --grilla:  #C9D2DC;
+  --papel:   #F9FAFB;   /* paneles */
+  --papel2:  #EEF2F6;   /* inputs, hover */
+  --linea:   #D6DDE5;
+  --tinta:   #192431;
+  --grafito: #637080;
+  --accent:  #2B59C3;   /* azul plano */
+  --accent-s:#E3EAFA;
+  --ok:      #12965F;
+  --mal:     #D6342C;
+  --off:     #9AA6B2;
+  --aviso:   #C97E0E;
+  /* alias que usa el código existente */
+  --bg: var(--papel2); --surface: var(--papel); --surface2: var(--papel2); --border: var(--linea);
+  --text: var(--tinta); --muted: var(--grafito); --danger: var(--mal); --success: var(--ok); --warn: var(--aviso);
+  --ease: cubic-bezier(.2,.8,.2,1);
+  --r: 8px;
+  --sombra: 0 1px 2px rgba(25,36,49,.06), 0 8px 24px rgba(25,36,49,.08);
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --display: 'Bricolage Grotesque', 'IBM Plex Sans', sans-serif;
 }
 
-body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+body { font-family:'IBM Plex Sans', system-ui, sans-serif; background:var(--mesa); color:var(--tinta);
+  height:100vh; display:flex; flex-direction:column; overflow:hidden; font-size:14px;
+  -webkit-font-smoothing:antialiased; }
+button, input, select, textarea { font-family:inherit; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+.i { width:16px; height:16px; stroke-width:1.9; flex-shrink:0; display:inline-block; vertical-align:middle; }
 
 /* ── HEADER ─────────────────────────────────── */
 header {
-  background:var(--surface); border-bottom:1px solid var(--border);
-  padding:0 16px; height:52px; display:flex; align-items:center; gap:10px;
+  background:var(--papel); border-bottom:1px solid var(--linea);
+  padding:0 14px; height:56px; display:flex; align-items:center; gap:8px;
   flex-shrink:0; z-index:200;
 }
-header h1 { font-size:.95rem; font-weight:700; color:var(--accent); margin-right:auto; letter-spacing:.5px; }
+header h1 { display:flex; align-items:center; gap:10px; margin-right:auto; min-width:0; }
+.marca { width:30px; height:30px; border-radius:8px; background:var(--tinta); color:#fff;
+  display:grid; place-items:center; flex-shrink:0; }
+.marca .i { width:17px; height:17px; }
+.titulo { display:flex; flex-direction:column; line-height:1.1; min-width:0; }
+.titulo b { font-family:var(--display); font-weight:700; font-size:1.06rem; letter-spacing:-.01em; }
+.titulo small { font-size:.72rem; color:var(--grafito); font-weight:400; white-space:nowrap; }
 
+.grupo { display:flex; gap:2px; padding:3px; background:var(--papel2); border:1px solid var(--linea); border-radius:10px; }
 .tbtn {
-  padding:6px 13px; border:1px solid var(--border); background:var(--surface2);
-  color:var(--text); border-radius:6px; cursor:pointer; font-size:.78rem;
-  transition:all .15s; white-space:nowrap; display:flex; align-items:center; gap:5px;
+  padding:6px 11px; border:1px solid transparent; background:transparent;
+  color:var(--tinta); border-radius:7px; cursor:pointer; font-size:.8rem; font-weight:500;
+  transition:background .18s var(--ease), color .18s var(--ease), border-color .18s var(--ease), transform .12s;
+  white-space:nowrap; display:flex; align-items:center; gap:6px; height:32px;
 }
-.tbtn:hover { background:var(--border); border-color:var(--accent); }
-.tbtn.active { background:var(--accent); border-color:var(--accent); color:#fff; }
-.tbtn.danger { border-color:var(--danger); }
-.tbtn.danger:hover { background:var(--danger); color:#fff; }
-.tbtn.success:hover { background:var(--success); color:#fff; border-color:var(--success); }
-.sep { width:1px; height:28px; background:var(--border); }
+.tbtn:hover { background:#fff; border-color:var(--linea); }
+.tbtn:active { transform:translateY(1px); }
+.tbtn.active { background:var(--accent); border-color:var(--accent); color:#fff; box-shadow:0 2px 8px rgba(43,89,195,.3); }
+.tbtn.success { background:var(--tinta); color:#fff; }
+.tbtn.success:hover { background:#2a3848; border-color:#2a3848; }
+.tbtn.solo .lbl-t { display:none; }
+.sep { width:1px; height:24px; background:var(--linea); margin:0 2px; }
 
 /* ── LAYOUT ──────────────────────────────────── */
 main { display:flex; flex:1; overflow:hidden; }
 
-/* ── LEFT SIDEBAR ────────────────────────────── */
 .sidebar {
-  width:220px; background:var(--surface); border-right:1px solid var(--border);
+  width:248px; background:var(--papel); border-right:1px solid var(--linea);
   display:flex; flex-direction:column; overflow:hidden; flex-shrink:0;
 }
-.sidebar.right { border-right:none; border-left:1px solid var(--border); width:260px; }
-.sb-head { padding:10px 12px 8px; font-size:.72rem; font-weight:700; letter-spacing:1px; color:var(--muted); text-transform:uppercase; border-bottom:1px solid var(--border); flex-shrink:0; }
+.sidebar.right { border-right:none; border-left:1px solid var(--linea); width:280px; }
+.sb-head { padding:14px 14px 8px; font-size:.7rem; font-weight:600; letter-spacing:.06em; color:var(--grafito);
+  text-transform:uppercase; flex-shrink:0; display:flex; align-items:center; gap:6px; }
+.sb-head .n { margin-left:auto; font-family:var(--mono); font-weight:500; letter-spacing:0; color:var(--grafito);
+  background:var(--papel2); border-radius:20px; padding:1px 8px; }
 
-.search-box { padding:8px; border-bottom:1px solid var(--border); flex-shrink:0; }
-.search-box input { width:100%; padding:5px 9px; background:var(--bg); border:1px solid var(--border); border-radius:5px; color:var(--text); font-size:.78rem; }
-.search-box input:focus { outline:none; border-color:var(--accent); }
+.search-box { padding:0 10px 8px; flex-shrink:0; position:relative; }
+.search-box .i { position:absolute; left:20px; top:9px; width:14px; height:14px; color:var(--grafito); pointer-events:none; }
+.search-box input { width:100%; padding:7px 10px 7px 30px; background:var(--papel2); border:1px solid transparent;
+  border-radius:var(--r); color:var(--tinta); font-size:.82rem; transition:border-color .18s, background .18s; }
+.search-box input:focus { outline:none; border-color:var(--accent); background:#fff; }
 
-.device-list { flex:1; overflow-y:auto; padding:4px; }
+.device-list { flex:1; overflow-y:auto; padding:0 6px 6px; }
 .dev-item {
-  padding:7px 9px; margin:2px 0; border-radius:5px; cursor:pointer;
-  border:1px solid transparent; font-size:.78rem; display:flex; align-items:center; gap:8px;
-  transition:all .1s;
+  padding:7px 8px; margin:1px 0; border-radius:var(--r); cursor:pointer;
+  border:1px solid transparent; font-size:.82rem; display:flex; align-items:center; gap:10px;
+  transition:background .15s var(--ease), border-color .15s;
 }
-.dev-item:hover { background:var(--surface2); }
-.dev-item.selected { border-color:var(--accent); background:#1e2a3d; }
-.dev-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.dev-item:hover { background:var(--papel2); }
+.dev-item.selected { background:var(--accent-s); border-color:#C4D3F5; }
+.dev-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.dev-chip { width:28px; height:28px; border-radius:50%; display:grid; place-items:center; flex-shrink:0;
+  background:#fff; border:2px solid var(--linea); transition:border-color .3s var(--ease); }
+.dev-chip .i { width:14px; height:14px; }
+.dev-chip.est-up { border-color:var(--ok); } .dev-chip.est-down { border-color:var(--mal); }
+.dev-chip.est-off { border-color:var(--off); border-style:dashed; }
 .dev-info { min-width:0; }
-.dev-info b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.dev-info small { color:var(--muted); font-size:.7rem; }
+.dev-info b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:500; }
+.dev-info small { color:var(--grafito); font-size:.72rem; font-family:var(--mono); }
 
-/* Legend */
-.legend { padding:10px 12px; border-top:1px solid var(--border); flex-shrink:0; }
-.legend h4 { font-size:.68rem; color:var(--muted); text-transform:uppercase; letter-spacing:.8px; margin-bottom:6px; }
-.leg-item { display:flex; align-items:center; gap:7px; font-size:.72rem; margin-bottom:3px; color:var(--muted); }
+.legend { padding:10px 14px 12px; border-top:1px solid var(--linea); flex-shrink:0; }
+.legend h4 { font-size:.68rem; color:var(--grafito); text-transform:uppercase; letter-spacing:.06em; margin-bottom:8px; font-weight:600; }
+#legend-wrap { display:grid; grid-template-columns:1fr 1fr; gap:4px 8px; }
+.leg-item { display:flex; align-items:center; gap:6px; font-size:.72rem; color:var(--grafito); }
+.leg-item .i { width:13px; height:13px; }
+.leg-estado { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:10px; font-size:.7rem; color:var(--grafito); }
+.leg-estado span { white-space:nowrap; }
+.leg-estado span { display:flex; align-items:center; gap:5px; }
+.leg-estado i { width:10px; height:10px; border-radius:50%; border:2px solid; display:inline-block; }
 
-/* Cable list */
-.cable-section { border-top:1px solid var(--border); }
-.cable-section .sb-head { cursor:pointer; }
-.cable-section .sb-head:hover { color:var(--text); }
+.cable-section { border-top:1px solid var(--linea); }
+.lista-chica { max-height:150px; overflow-y:auto; padding:0 6px 8px; }
+.fila-chica { padding:6px 8px; margin:1px 0; border-radius:6px; font-size:.78rem; cursor:pointer;
+  display:flex; align-items:center; gap:8px; transition:background .15s; }
+.fila-chica:hover { background:var(--papel2); }
+.fila-chica .sw { width:10px; height:10px; border-radius:3px; flex-shrink:0; }
+.fila-chica .t { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fila-chica .i { width:13px; height:13px; color:var(--grafito); opacity:0; transition:opacity .15s; }
+.fila-chica:hover .i { opacity:1; }
 
-/* ── MAP ─────────────────────────────────────── */
-.map-wrap { flex:1; overflow:hidden; position:relative; background:var(--bg); cursor:default; }
-
+/* ── MAPA ─────────────────────────────────────── */
+.map-wrap { flex:1; overflow:hidden; position:relative; cursor:default;
+  background-color:var(--mesa);
+  background-image:radial-gradient(var(--grilla) 1px, transparent 1.2px);
+  background-size:22px 22px; }
 .map-vp { position:absolute; top:0; left:0; transform-origin:0 0; }
-
-.floor-img { display:block; user-select:none; -webkit-user-drag:none; }
-
+.map-vp.anim { transition:transform .4s var(--ease); }
+.floor-img { display:block; user-select:none; -webkit-user-drag:none; border-radius:4px;
+  box-shadow:0 1px 0 rgba(25,36,49,.05), 0 18px 50px rgba(25,36,49,.16); }
 .cables-svg { position:absolute; top:0; left:0; overflow:visible; }
-
 .dev-layer { position:absolute; top:0; left:0; }
 
-/* Device markers */
+/* Marcadores: el anillo es el estado */
 .dmarker {
   position:absolute; transform:translate(-50%,-50%); cursor:pointer;
-  display:flex; flex-direction:column; align-items:center; z-index:10;
-  user-select:none;
+  display:flex; flex-direction:column; align-items:center; z-index:10; user-select:none;
 }
 .dmarker .ico {
-  width:34px; height:34px; border-radius:50%;
-  display:flex; align-items:center; justify-content:center;
-  font-size:17px; border:2px solid rgba(255,255,255,.15);
-  box-shadow:0 2px 10px rgba(0,0,0,.6); transition:all .15s;
+  --anillo: #B9C3CE;
+  position:relative; width:34px; height:34px; border-radius:50%;
+  display:grid; place-items:center; background:#fff;
+  border:2.5px solid var(--anillo);
+  box-shadow:0 2px 6px rgba(25,36,49,.18);
+  transition:transform .2s var(--ease), border-color .4s var(--ease), box-shadow .4s var(--ease);
 }
-.dmarker:hover .ico { transform:scale(1.1); }
-.dmarker.sel .ico { border-color:#fff; box-shadow:0 0 0 3px rgba(79,142,247,.5); }
-.dmarker.cbl-start .ico { border-color:#f59e0b; box-shadow:0 0 0 3px rgba(245,158,11,.5); animation:pulse .8s infinite; }
+.dmarker .ico .i { width:17px; height:17px; }
+.dmarker:hover .ico { transform:translateY(-2px) scale(1.06); box-shadow:0 6px 14px rgba(25,36,49,.22); }
+.dmarker.est-up .ico     { --anillo: var(--ok);  box-shadow:0 0 0 4px rgba(18,150,95,.16), 0 2px 6px rgba(25,36,49,.18); }
+.dmarker.est-down .ico   { --anillo: var(--mal); }
+.dmarker.est-down .ico::after { content:''; position:absolute; inset:-3px; border-radius:50%;
+  border:2px solid var(--mal); animation:onda 1.8s var(--ease) infinite; pointer-events:none; }
+.dmarker.est-off .ico    { --anillo: var(--off); border-style:dashed; }
+.dmarker.est-nodata .ico { --anillo: #CBD3DC; border-style:dashed; }
+.dmarker.sel .ico { box-shadow:0 0 0 4px var(--accent-s), 0 0 0 6px var(--accent), 0 4px 10px rgba(25,36,49,.2); }
+.dmarker.cbl-start .ico { box-shadow:0 0 0 4px rgba(201,126,14,.35); animation:latido 1s ease-in-out infinite; }
 .dmarker .lbl {
-  margin-top:3px; background:rgba(0,0,0,.8); padding:2px 6px;
-  border-radius:4px; font-size:9px; white-space:nowrap; color:#fff; max-width:100px;
-  overflow:hidden; text-overflow:ellipsis; text-align:center;
+  margin-top:4px; background:rgba(255,255,255,.94); padding:1px 7px;
+  border-radius:20px; font-size:9.5px; font-weight:500; white-space:nowrap; color:var(--tinta); max-width:110px;
+  overflow:hidden; text-overflow:ellipsis; text-align:center; border:1px solid var(--linea);
 }
-@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+.dev-layer.entrada .dmarker { animation:aparece .45s var(--ease) both; }
+@keyframes aparece { from { opacity:0; transform:translate(-50%,-50%) scale(.6); } }
+@keyframes onda { 0% { transform:scale(1); opacity:.9; } 100% { transform:scale(1.9); opacity:0; } }
+@keyframes latido { 50% { opacity:.55; } }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.45} }
 
 /* Tooltip */
 .tooltip {
-  position:fixed; background:#1e2130; border:1px solid var(--border);
-  border-radius:7px; padding:10px 14px; font-size:.78rem; z-index:500;
-  pointer-events:none; max-width:220px; box-shadow:0 8px 24px rgba(0,0,0,.5);
-  display:none;
+  position:fixed; background:var(--tinta); color:#E8EDF2;
+  border-radius:var(--r); padding:10px 12px; font-size:.78rem; z-index:500;
+  pointer-events:none; max-width:240px; box-shadow:0 10px 30px rgba(25,36,49,.3); display:none;
+  animation:fade .15s var(--ease);
 }
-.tooltip b { color:var(--accent); display:block; margin-bottom:4px; }
-.tooltip .row { display:flex; justify-content:space-between; gap:12px; color:var(--muted); margin-top:2px; }
-.tooltip .row span { color:var(--text); }
+.tooltip b { display:flex; align-items:center; gap:6px; margin-bottom:6px; font-weight:600; color:#fff; }
+.tooltip .row { display:flex; justify-content:space-between; gap:14px; color:#9AA8B8; margin-top:3px; }
+.tooltip .row span:last-child { color:#fff; font-family:var(--mono); font-size:.74rem; }
+@keyframes fade { from { opacity:0; transform:translateY(3px); } }
 
-/* Mode indicator */
 .mode-bar {
-  position:absolute; bottom:14px; left:50%; transform:translateX(-50%);
-  background:#1e2130ee; border:1px solid var(--accent); border-radius:20px;
-  padding:6px 18px; font-size:.78rem; color:var(--accent); z-index:100;
-  display:none; pointer-events:none;
+  position:absolute; bottom:18px; left:50%; transform:translateX(-50%);
+  background:var(--tinta); border-radius:30px; color:#fff;
+  padding:8px 16px; font-size:.8rem; z-index:100; display:none; pointer-events:none;
+  box-shadow:0 10px 30px rgba(25,36,49,.3); align-items:center; gap:8px;
 }
-.mode-bar.show { display:block; }
+.mode-bar.show { display:flex; animation:subir .25s var(--ease); }
+.mode-bar kbd { font-family:var(--mono); font-size:.7rem; background:rgba(255,255,255,.14); padding:1px 6px; border-radius:4px; }
+@keyframes subir { from { opacity:0; transform:translate(-50%,8px); } }
 
-/* No plan message */
-.no-plan {
-  position:absolute; inset:0; display:flex; flex-direction:column;
-  align-items:center; justify-content:center; color:var(--muted);
-}
-.no-plan .icon { font-size:4rem; margin-bottom:16px; opacity:.4; }
-.no-plan p { font-size:.9rem; }
-.no-plan small { font-size:.75rem; margin-top:6px; opacity:.6; }
+.no-plan { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--grafito); gap:6px; }
+.no-plan .icon .i { width:44px; height:44px; opacity:.5; }
+.no-plan p { font-size:.95rem; color:var(--tinta); }
+.no-plan small { font-size:.78rem; }
 
-/* Zoom */
 .zoom-ctrl {
-  position:absolute; bottom:14px; right:14px; display:flex; flex-direction:column;
-  gap:4px; z-index:100;
+  position:absolute; bottom:18px; right:18px; display:flex; flex-direction:column;
+  background:var(--papel); border:1px solid var(--linea); border-radius:10px; z-index:100; box-shadow:var(--sombra); overflow:hidden;
 }
-.zbtn {
-  width:30px; height:30px; background:var(--surface2); border:1px solid var(--border);
-  color:var(--text); border-radius:5px; cursor:pointer; font-size:.9rem;
-  display:flex; align-items:center; justify-content:center; transition:all .15s;
-}
-.zbtn:hover { background:var(--border); }
+.zbtn { width:36px; height:36px; background:transparent; border:none; color:var(--tinta); cursor:pointer;
+  display:grid; place-items:center; transition:background .15s; }
+.zbtn + .zbtn { border-top:1px solid var(--linea); }
+.zbtn:hover { background:var(--papel2); }
 
-/* ── RIGHT PANEL ─────────────────────────────── */
+/* ── PANEL DERECHO ───────────────────────────── */
 .detail-wrap { flex:1; overflow-y:auto; }
-.detail-empty { padding:30px 20px; text-align:center; color:var(--muted); font-size:.82rem; }
-.detail-empty .icon { font-size:2.5rem; opacity:.3; margin-bottom:10px; }
+.detail-empty { padding:48px 24px; text-align:center; color:var(--grafito); font-size:.85rem; line-height:1.5; }
+.detail-empty .icon { margin-bottom:12px; }
+.detail-empty .icon .i { width:34px; height:34px; opacity:.45; }
 
-.d-header { padding:16px 14px 10px; text-align:center; border-bottom:1px solid var(--border); }
-.d-header .big-ico { font-size:2.5rem; display:block; margin-bottom:4px; }
-.d-header .type-label { font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.8px; }
+.d-header { padding:20px 16px 14px; display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--linea); animation:fade .25s var(--ease); }
+.d-header .big-ico { width:46px; height:46px; border-radius:50%; display:grid; place-items:center; background:#fff;
+  border:3px solid #CBD3DC; flex-shrink:0; transition:border-color .4s var(--ease); }
+.d-header .big-ico .i { width:22px; height:22px; }
+.d-header .big-ico.est-up { border-color:var(--ok); } .d-header .big-ico.est-down { border-color:var(--mal); }
+.d-header .big-ico.est-off { border-color:var(--off); border-style:dashed; }
+.d-header .d-tit { min-width:0; }
+.d-header .d-tit b { display:block; font-family:var(--display); font-size:1.08rem; font-weight:700; line-height:1.15; }
+.d-header .type-label { font-size:.74rem; font-weight:500; }
 
-.d-field { padding:8px 14px; border-bottom:1px solid var(--border); }
-.d-field label { font-size:.68rem; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; display:block; margin-bottom:2px; }
-.d-field .val { font-size:.82rem; font-family:monospace; word-break:break-all; }
-.d-field .val.ip { color:#22c55e; }
-.d-field .val.mac { color:#60a5fa; }
+.d-field { padding:9px 16px; border-bottom:1px solid var(--papel2); }
+.d-field label { font-size:.68rem; color:var(--grafito); text-transform:uppercase; letter-spacing:.05em; display:block; margin-bottom:2px; font-weight:600; }
+.d-field .val { font-size:.86rem; word-break:break-word; }
+.d-field .val.ip, .d-field .val.mac { font-family:var(--mono); font-size:.82rem; }
+.d-field .val.ip { color:var(--accent); }
 
-.d-actions { padding:12px 14px; display:flex; gap:8px; }
-.d-actions button { flex:1; padding:7px; border:1px solid var(--border); border-radius:5px; cursor:pointer; font-size:.78rem; }
-.d-actions .edit-btn { background:var(--surface2); color:var(--text); }
-.d-actions .edit-btn:hover { border-color:var(--accent); }
-.d-actions .del-btn { background:var(--surface2); color:var(--danger); border-color:var(--danger); }
-.d-actions .del-btn:hover { background:var(--danger); color:#fff; }
+.estado-tag { display:inline-flex; align-items:center; gap:6px; font-weight:600; font-size:.84rem; }
+.estado-tag::before { content:''; width:9px; height:9px; border-radius:50%; border:2px solid currentColor; }
+.estado-tag.up { color:var(--ok); } .estado-tag.up::before { background:currentColor; }
+.estado-tag.down { color:var(--mal); } .estado-tag.off, .estado-tag.nodata { color:var(--grafito); }
+.estado-sub { display:block; color:var(--grafito); font-size:.76rem; margin-top:3px; line-height:1.4; }
 
-.conn-list { padding:8px 14px; }
-.conn-list label { font-size:.68rem; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; display:block; margin-bottom:6px; }
-.conn-item { font-size:.75rem; padding:4px 8px; background:var(--bg); border-radius:4px; margin-bottom:3px; display:flex; align-items:center; gap:6px; }
+.d-actions { padding:14px 16px; display:flex; gap:8px; }
+.d-actions button { padding:8px 12px; border:1px solid var(--linea); border-radius:var(--r); cursor:pointer; font-size:.82rem;
+  display:flex; align-items:center; justify-content:center; gap:6px; transition:background .15s, border-color .15s, color .15s; }
+.d-actions .edit-btn { flex:1; background:var(--tinta); color:#fff; border-color:var(--tinta); }
+.d-actions .edit-btn:hover { background:#2a3848; }
+.d-actions .del-btn { background:#fff; color:var(--mal); }
+.d-actions .del-btn:hover { background:var(--mal); color:#fff; border-color:var(--mal); }
+
+.conn-list { padding:10px 16px; }
+.conn-list > label { font-size:.68rem; color:var(--grafito); text-transform:uppercase; letter-spacing:.05em; display:block; margin-bottom:6px; font-weight:600; }
+.conn-item { font-size:.8rem; padding:6px 8px; background:var(--papel2); border-radius:6px; margin-bottom:4px; display:flex; align-items:center; gap:8px; }
 .conn-item .conn-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
-.conn-item .conn-del { margin-left:auto; color:var(--danger); cursor:pointer; opacity:.5; }
-.conn-item .conn-del:hover { opacity:1; }
+.conn-item small { font-size:.72rem; }
+.conn-item .conn-del { margin-left:auto; color:var(--grafito); cursor:pointer; display:grid; place-items:center; transition:color .15s; }
+.conn-item .conn-del:hover { color:var(--mal); }
+.conn-item .conn-del .i { width:14px; height:14px; }
 
-/* ── MODAL ───────────────────────────────────── */
-.modal-bg {
-  display:none; position:fixed; inset:0; background:rgba(0,0,0,.7);
-  z-index:1000; align-items:center; justify-content:center;
-}
-.modal-bg.open { display:flex; }
-.modal {
-  background:var(--surface); border:1px solid var(--border); border-radius:10px;
-  padding:22px; width:420px; max-height:85vh; overflow-y:auto;
-  box-shadow:0 20px 60px rgba(0,0,0,.5);
-}
-.modal h2 { font-size:1rem; color:var(--accent); margin-bottom:18px; }
+/* ── MODALES ───────────────────────────────────── */
+.modal-bg { display:none; position:fixed; inset:0; background:rgba(25,36,49,.38); backdrop-filter:blur(3px);
+  z-index:1000; align-items:center; justify-content:center; }
+.modal-bg.open { display:flex; animation:fondo .2s var(--ease); }
+.modal { background:var(--papel); border:1px solid var(--linea); border-radius:14px;
+  padding:22px 22px 18px; width:440px; max-height:86vh; overflow-y:auto;
+  box-shadow:0 30px 80px rgba(25,36,49,.28); }
+.modal-bg.open .modal { animation:entra .28s var(--ease); }
+@keyframes fondo { from { opacity:0; } }
+@keyframes entra { from { opacity:0; transform:translateY(10px) scale(.98); } }
+.modal h2 { font-family:var(--display); font-size:1.15rem; font-weight:700; margin-bottom:18px; display:flex; align-items:center; gap:8px; }
+.modal h2 .i { width:19px; height:19px; color:var(--accent); }
 .fgroup { margin-bottom:12px; }
-.fgroup label { display:block; font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin-bottom:4px; }
+.fgroup label { display:block; font-size:.72rem; color:var(--grafito); margin-bottom:5px; font-weight:600; }
 .fgroup input, .fgroup select, .fgroup textarea {
-  width:100%; padding:7px 10px; background:var(--bg); border:1px solid var(--border);
-  border-radius:5px; color:var(--text); font-size:.82rem; transition:.15s;
+  width:100%; padding:8px 10px; background:#fff; border:1px solid var(--linea);
+  border-radius:var(--r); color:var(--tinta); font-size:.85rem; transition:border-color .15s, box-shadow .15s;
 }
-.fgroup input:focus, .fgroup select:focus, .fgroup textarea:focus { outline:none; border-color:var(--accent); }
-.fgroup textarea { height:64px; resize:vertical; font-family:inherit; }
-.fgroup select option { background:var(--surface); }
+.fgroup input:focus, .fgroup select:focus, .fgroup textarea:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-s); }
+#d-ip, #d-mac, #d-mask { font-family:var(--mono); font-size:.82rem; }
+.fgroup textarea { height:68px; resize:vertical; }
 .modal-row { display:flex; gap:10px; }
 .modal-row .fgroup { flex:1; }
-.modal-foot { display:flex; gap:10px; justify-content:flex-end; margin-top:18px; }
-.mbtn { padding:7px 18px; border-radius:5px; cursor:pointer; font-size:.82rem; border:1px solid; }
-.mbtn.cancel { background:transparent; color:var(--muted); border-color:var(--border); }
-.mbtn.cancel:hover { border-color:var(--text); color:var(--text); }
+.modal-foot { display:flex; gap:8px; justify-content:flex-end; margin-top:18px; }
+.mbtn { padding:8px 16px; border-radius:var(--r); cursor:pointer; font-size:.84rem; border:1px solid; font-weight:500;
+  display:flex; align-items:center; gap:6px; transition:background .15s, border-color .15s, color .15s; }
+.mbtn.cancel { background:transparent; color:var(--grafito); border-color:var(--linea); }
+.mbtn.cancel:hover { border-color:var(--grafito); color:var(--tinta); }
 .mbtn.save { background:var(--accent); color:#fff; border-color:var(--accent); }
-.mbtn.save:hover { filter:brightness(1.1); }
+.mbtn.save:hover { background:#244BA6; }
+.mbtn.peligro { margin-right:auto; color:var(--mal); border-color:transparent; background:transparent; }
+.mbtn.peligro:hover { background:#FCEAE9; }
+.cab-par { background:var(--papel2); border-radius:var(--r); padding:10px 12px; margin-bottom:14px; font-size:.84rem;
+  display:flex; align-items:center; gap:10px; }
+.cab-par .i { color:var(--grafito); }
 
-/* ── STATS BAR ───────────────────────────────── */
-.stats {
-  height:26px; background:var(--surface); border-top:1px solid var(--border);
-  display:flex; align-items:center; gap:20px; padding:0 16px;
-  font-size:.72rem; color:var(--muted); flex-shrink:0;
-}
-.stats b { color:var(--text); }
+/* ── BARRA INFERIOR ───────────────────────────── */
+.stats { height:30px; background:var(--papel); border-top:1px solid var(--linea);
+  display:flex; align-items:center; gap:18px; padding:0 14px; font-size:.74rem; color:var(--grafito); flex-shrink:0; }
+.stats b { color:var(--tinta); font-weight:600; font-family:var(--mono); }
+.stats .atajos { margin-left:auto; display:flex; gap:12px; }
+.stats kbd { font-family:var(--mono); font-size:.68rem; background:var(--papel2); border:1px solid var(--linea); border-radius:4px; padding:0 5px; color:var(--tinta); }
 
-/* ── CONTEXT MENU ────────────────────────────── */
-.ctx-menu {
-  display:none; position:fixed; background:var(--surface);
-  border:1px solid var(--border); border-radius:7px; padding:4px;
-  z-index:900; box-shadow:0 8px 24px rgba(0,0,0,.4); min-width:160px;
-}
-.ctx-menu.open { display:block; }
-.ctx-item {
-  padding:7px 14px; font-size:.78rem; cursor:pointer; border-radius:4px;
-  display:flex; align-items:center; gap:8px;
-}
-.ctx-item:hover { background:var(--surface2); }
-.ctx-item.danger { color:var(--danger); }
-.ctx-sep { height:1px; background:var(--border); margin:3px 0; }
+/* ── MENÚ CONTEXTUAL ──────────────────────────── */
+.ctx-menu { display:none; position:fixed; background:var(--papel); border:1px solid var(--linea); border-radius:10px; padding:4px;
+  z-index:900; box-shadow:var(--sombra); min-width:190px; }
+.ctx-menu.open { display:block; animation:fade .14s var(--ease); }
+.ctx-item { padding:8px 10px; font-size:.82rem; cursor:pointer; border-radius:6px; display:flex; align-items:center; gap:9px; transition:background .12s; }
+.ctx-item:hover { background:var(--papel2); }
+.ctx-item .i { width:15px; height:15px; color:var(--grafito); }
+.ctx-item.danger, .ctx-item.danger .i { color:var(--mal); }
+.ctx-sep { height:1px; background:var(--linea); margin:4px 2px; }
 
-/* Scrollbar */
-::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar { width:8px; height:8px; }
 ::-webkit-scrollbar-track { background:transparent; }
-::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+::-webkit-scrollbar-thumb { background:#CBD3DC; border-radius:8px; border:2px solid var(--papel); }
 
-/* Cable select highlight */
-.cable-line:hover { stroke-width:4 !important; cursor:pointer; }
+.cable-line { transition:stroke-width .15s; }
+.cable-line:hover { stroke-width:5 !important; cursor:pointer; }
 
-/* Sync status indicator */
-.sync-indicator { display:flex; align-items:center; gap:6px; font-size:.73rem; color:var(--muted); padding:4px 8px; }
-#sync-dot { width:8px; height:8px; border-radius:50%; background:#64748b; flex-shrink:0; transition:background .4s; }
-#sync-dot.ok      { background:#22c55e; }
-#sync-dot.saving  { background:#3b82f6; animation:pulse .8s infinite; }
-#sync-dot.error   { background:#ef4444; }
+.sync-indicator { display:flex; align-items:center; gap:6px; font-size:.74rem; color:var(--grafito); padding:4px 6px; white-space:nowrap; }
+#sync-dot { width:7px; height:7px; border-radius:50%; background:var(--off); flex-shrink:0; transition:background .4s; }
+#sync-dot.ok { background:var(--ok); }
+#sync-dot.saving { background:var(--accent); animation:pulse .8s infinite; }
+#sync-dot.error { background:var(--mal); }
 
-/* ── MOBILE / RESPONSIVE ─────────────────────────── */
+/* ── MOBILE ─────────────────────────────────────── */
 .mobile-only { display:none; }
 #mobile-backdrop { display:none; }
 
+@media (max-width:1180px) {
+  .tbtn .lbl-t { display:none; }
+  .tbtn { padding:6px 9px; }
+}
 @media (max-width:768px) {
   body { height:100dvh; }
-
   .mobile-only { display:flex !important; }
-  .sep { display:none; }
-
-  header { height:auto; flex-wrap:wrap; padding:6px 8px; gap:5px; }
-  header h1 { width:100%; margin:0 0 2px; font-size:.82rem; text-align:center; }
-  .tbtn { padding:7px 10px; font-size:.72rem; }
-
-  .sidebar {
-    position:fixed; top:0; bottom:0; left:0; z-index:400;
-    width:82%; max-width:300px;
-    transform:translateX(-100%); transition:transform .25s ease;
-    box-shadow:0 0 30px rgba(0,0,0,.6);
-  }
-  .sidebar.right { left:auto; right:0; width:86%; max-width:320px; transform:translateX(100%); }
+  .sep, .sync-indicator, .titulo small { display:none; }
+  header { height:auto; flex-wrap:wrap; padding:8px; gap:6px; }
+  header h1 { order:-1; }
+  .sidebar { position:fixed; top:0; bottom:0; left:0; z-index:400; width:84%; max-width:310px;
+    transform:translateX(-100%); transition:transform .3s var(--ease); box-shadow:0 0 40px rgba(25,36,49,.25); }
+  .sidebar.right { left:auto; right:0; width:86%; max-width:330px; transform:translateX(100%); }
   .sidebar.open { transform:translateX(0); }
-
-  #mobile-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:350; }
-  #mobile-backdrop.show { display:block; }
-
-  .stats { gap:12px; font-size:.66rem; padding:0 10px; }
-  .stats span:last-child { display:none; }
-
-  .modal { width:92vw; padding:18px; }
+  #mobile-backdrop { position:fixed; inset:0; background:rgba(25,36,49,.35); z-index:350; }
+  #mobile-backdrop.show { display:block; animation:fondo .2s; }
+  .stats { gap:12px; font-size:.68rem; padding:0 10px; }
+  .stats .atajos { display:none; }
+  .modal { width:94vw; padding:18px; }
   .modal-row { flex-direction:column; gap:0; }
-
-  .dmarker .ico { width:38px; height:38px; font-size:19px; }
+  .dmarker .ico { width:38px; height:38px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; }
 }
 </style>
 </head>
@@ -291,23 +357,26 @@ main { display:flex; flex:1; overflow:hidden; }
 
 <!-- ── HEADER ──────────────────────────────────────────── -->
 <header>
-  <button class="tbtn mobile-only" id="btn-toggle-left" title="Equipos">☰</button>
-  <h1>🌐 MapeoRS — Infraestructura de Red</h1>
-  <button class="tbtn mobile-only" id="btn-toggle-right" title="Detalles">ℹ️</button>
+  <button class="tbtn mobile-only" id="btn-toggle-left" title="Equipos" aria-label="Equipos"><i data-i="panel-left"></i></button>
+  <h1><span class="marca"><i data-i="waypoints"></i></span><span class="titulo"><b>MapeoRS</b><small>Red de la Región Sanitaria I</small></span></h1>
 
-  <button class="tbtn" id="btn-add-dev" title="Clic en el mapa para agregar equipo">➕ Equipo</button>
-  <button class="tbtn" id="btn-add-cab" title="Clic en dos equipos para conectar">🔗 Cable</button>
-  <button class="tbtn" id="btn-add-area" title="Arrastrá para dibujar un sector">📍 Área</button>
-  <div class="sep"></div>
-  <button class="tbtn success" id="btn-save">💾 Guardar</button>
-  <button class="tbtn" id="btn-export" title="Exportar JSON de respaldo">📤 Exportar</button>
-  <label class="tbtn" for="file-import-json" style="cursor:pointer" title="Importar JSON">📥 Importar</label>
+  <div class="grupo" role="group" aria-label="Agregar al plano">
+    <button class="tbtn" id="btn-add-dev" title="Clic en el plano para ubicar un equipo"><i data-i="plus"></i><span class="lbl-t">Equipo</span></button>
+    <button class="tbtn" id="btn-add-cab" title="Clic en dos equipos para conectarlos"><i data-i="spline"></i><span class="lbl-t">Cable</span></button>
+    <button class="tbtn" id="btn-add-area" title="Arrastrá para dibujar un sector"><i data-i="square-dashed"></i><span class="lbl-t">Área</span></button>
+  </div>
+  <div class="grupo" role="group" aria-label="Copia de respaldo">
+    <button class="tbtn" id="btn-export" title="Descargar una copia en JSON"><i data-i="download"></i><span class="lbl-t">Exportar</span></button>
+    <label class="tbtn" for="file-import-json" style="cursor:pointer" title="Cargar una copia en JSON"><i data-i="upload"></i><span class="lbl-t">Importar</span></label>
+  </div>
   <input type="file" id="file-import-json" accept=".json" style="display:none">
+  <button class="tbtn success" id="btn-save" title="Guardar los cambios del mapa"><i data-i="save"></i><span class="lbl-t">Guardar</span></button>
   <div class="sep"></div>
   <div class="sync-indicator">
     <span id="sync-dot"></span>
     <span id="sync-label">Cargando…</span>
   </div>
+  <button class="tbtn mobile-only" id="btn-toggle-right" title="Detalles" aria-label="Detalles"><i data-i="panel-right"></i></button>
 </header>
 
 <!-- ── MAIN ────────────────────────────────────────────── -->
@@ -315,37 +384,38 @@ main { display:flex; flex:1; overflow:hidden; }
 
   <!-- Left sidebar -->
   <div class="sidebar" id="sidebar-left">
-    <div class="sb-head">Equipos (<span id="cnt-dev">0</span>)</div>
+    <div class="sb-head">Equipos <span class="n" id="cnt-dev">0</span></div>
     <div class="search-box">
-      <input type="text" id="dev-search" placeholder="Buscar equipo, IP, MAC…">
+      <i data-i="search"></i><input type="text" id="dev-search" placeholder="Buscar equipo, IP o MAC">
     </div>
     <div class="device-list" id="dev-list"></div>
 
     <!-- Area list -->
     <div class="cable-section">
-      <div class="sb-head">Áreas (<span id="cnt-area">0</span>)</div>
-      <div id="area-list-wrap" style="max-height:140px;overflow-y:auto;padding:4px;"></div>
+      <div class="sb-head">Áreas <span class="n" id="cnt-area">0</span></div>
+      <div id="area-list-wrap" class="lista-chica"></div>
     </div>
 
     <!-- Cable list -->
     <div class="cable-section">
-      <div class="sb-head">Cables (<span id="cnt-cab">0</span>)</div>
-      <div id="cable-list-wrap" style="max-height:140px;overflow-y:auto;padding:4px;"></div>
+      <div class="sb-head">Cables <span class="n" id="cnt-cab">0</span></div>
+      <div id="cable-list-wrap" class="lista-chica"></div>
     </div>
 
     <!-- Legend -->
     <div class="legend">
       <h4>Tipos de equipo</h4>
       <div id="legend-wrap"></div>
+      <div class="leg-estado"><span><i style="border-color:var(--ok);background:var(--ok)"></i>En línea</span><span><i style="border-color:var(--mal)"></i>Sin respuesta</span><span><i style="border-color:var(--off);border-style:dashed"></i>Sin datos</span></div>
     </div>
   </div>
 
   <!-- Map -->
   <div class="map-wrap" id="map-wrap">
     <div id="no-plan-msg" class="no-plan">
-      <div class="icon">🗺️</div>
-      <p>Cargá el plano del edificio</p>
-      <small>Botón "Cargar Plano" en la barra superior</small>
+      <div class="icon"><i data-i="map"></i></div>
+      <p>No se encontró el plano del edificio</p>
+      <small>Arrastrá una imagen del plano sobre esta área</small>
     </div>
 
     <div class="map-vp" id="map-vp">
@@ -358,9 +428,9 @@ main { display:flex; flex:1; overflow:hidden; }
     <div class="mode-bar" id="mode-bar"></div>
 
     <div class="zoom-ctrl">
-      <button class="zbtn" onclick="doZoom(1.2)" title="Acercar">+</button>
-      <button class="zbtn" onclick="doZoom(0)"   title="Restablecer">⟳</button>
-      <button class="zbtn" onclick="doZoom(0.8)" title="Alejar">−</button>
+      <button class="zbtn" onclick="doZoom(1.2)" title="Acercar" aria-label="Acercar"><i data-i="plus"></i></button>
+      <button class="zbtn" onclick="doZoom(0)" title="Ver el plano completo" aria-label="Ver el plano completo"><i data-i="scan"></i></button>
+      <button class="zbtn" onclick="doZoom(0.8)" title="Alejar" aria-label="Alejar"><i data-i="minus"></i></button>
     </div>
   </div>
 
@@ -369,8 +439,8 @@ main { display:flex; flex:1; overflow:hidden; }
     <div class="sb-head">Detalles</div>
     <div class="detail-wrap" id="detail-wrap">
       <div class="detail-empty">
-        <div class="icon">🖱️</div>
-        <p>Seleccioná un equipo<br>para ver sus detalles</p>
+        <div class="icon"><i data-i="mouse-pointer-click"></i></div>
+        <p>Elegí un equipo en el plano<br>para ver sus datos y su estado</p>
       </div>
     </div>
   </div>
@@ -386,7 +456,7 @@ main { display:flex; flex:1; overflow:hidden; }
   <span>Cables: <b id="s-cabs">0</b></span>
   <span>Zoom: <b id="s-zoom">100%</b></span>
   <span id="s-mode">Modo: <b>Selección</b></span>
-  <span style="margin-left:auto; font-size:.68rem;">Teclas: ESC=cancelar · DEL=eliminar · Rueda=zoom · Clic derecho/medio=mover mapa</span>
+  <span class="atajos"><span><kbd>Esc</kbd> cancelar</span><span><kbd>Supr</kbd> eliminar</span><span><kbd>Rueda</kbd> zoom</span><span><kbd>Clic der.</kbd> mover el plano</span></span>
 </div>
 
 <!-- Tooltip -->
@@ -394,31 +464,31 @@ main { display:flex; flex:1; overflow:hidden; }
 
 <!-- Context menu -->
 <div class="ctx-menu" id="ctx-menu">
-  <div class="ctx-item" id="ctx-edit">✏️ Editar equipo</div>
-  <div class="ctx-item" id="ctx-cable">🔗 Trazar cable desde aquí</div>
+  <div class="ctx-item" id="ctx-edit"><i data-i="pencil"></i>Editar equipo</div>
+  <div class="ctx-item" id="ctx-cable"><i data-i="spline"></i>Trazar cable desde acá</div>
   <div class="ctx-sep"></div>
-  <div class="ctx-item danger" id="ctx-del">🗑️ Eliminar equipo</div>
+  <div class="ctx-item danger" id="ctx-del"><i data-i="trash-2"></i>Eliminar equipo</div>
 </div>
 
 <!-- ── DEVICE MODAL ─────────────────────────────────────── -->
 <div class="modal-bg" id="dev-modal">
   <div class="modal">
-    <h2 id="dev-modal-title">➕ Agregar Equipo</h2>
+    <h2><i data-i="monitor"></i><span id="dev-modal-title">Agregar equipo</span></h2>
 
     <div class="modal-row">
       <div class="fgroup" style="flex:1.2">
-        <label>Tipo de Equipo</label>
+        <label>Tipo de equipo</label>
         <select id="d-type"></select>
       </div>
       <div class="fgroup" style="flex:1">
-        <label>Nombre / ID</label>
-        <input type="text" id="d-name" placeholder="Server-01, SW-Main…">
+        <label>Nombre</label>
+        <input type="text" id="d-name" placeholder="PC Contaduría, Switch Depósito…">
       </div>
     </div>
 
     <div class="modal-row">
       <div class="fgroup">
-        <label>Responsable / Dueño</label>
+        <label>Responsable</label>
         <input type="text" id="d-owner" placeholder="Nombre del usuario">
       </div>
       <div class="fgroup">
@@ -429,7 +499,7 @@ main { display:flex; flex:1; overflow:hidden; }
 
     <div class="modal-row">
       <div class="fgroup">
-        <label>Dirección IP</label>
+        <label>IP</label>
         <input type="text" id="d-ip" placeholder="192.168.1.x">
       </div>
       <div class="fgroup">
@@ -440,34 +510,34 @@ main { display:flex; flex:1; overflow:hidden; }
 
     <div class="modal-row">
       <div class="fgroup">
-        <label>Dirección MAC</label>
+        <label>MAC</label>
         <input type="text" id="d-mac" placeholder="AA:BB:CC:DD:EE:FF">
       </div>
       <div class="fgroup">
-        <label>Sistema Operativo</label>
+        <label>Sistema operativo</label>
         <input type="text" id="d-os" placeholder="Windows 11, Ubuntu…">
       </div>
     </div>
 
     <div class="modal-row">
       <div class="fgroup">
-        <label>Nro. de Serie / Modelo</label>
+        <label>N.º de serie / modelo</label>
         <input type="text" id="d-model" placeholder="Modelo del equipo">
       </div>
       <div class="fgroup">
-        <label>Puerto de Switch</label>
+        <label>Puerto del switch</label>
         <input type="text" id="d-port" placeholder="Fa0/1, eth1…">
       </div>
     </div>
 
     <div class="fgroup">
-      <label>Notas / Observaciones</label>
+      <label>Notas</label>
       <textarea id="d-notes" placeholder="Información adicional sobre el equipo…"></textarea>
     </div>
 
     <div class="modal-foot">
       <button class="mbtn cancel" onclick="closeDevModal()">Cancelar</button>
-      <button class="mbtn save" onclick="saveDevice()">💾 Guardar</button>
+      <button class="mbtn save" onclick="saveDevice()">Guardar equipo</button>
     </div>
   </div>
 </div>
@@ -475,11 +545,11 @@ main { display:flex; flex:1; overflow:hidden; }
 <!-- ── CABLE MODAL ──────────────────────────────────────── -->
 <div class="modal-bg" id="cab-modal">
   <div class="modal" style="width:360px">
-    <h2>🔗 Configurar Conexión</h2>
-    <div style="background:var(--bg); border-radius:6px; padding:10px 12px; margin-bottom:14px; font-size:.8rem; color:var(--muted);">
-      <span id="cab-from-label" style="color:var(--text)">—</span>
-      <span style="margin:0 8px">⟷</span>
-      <span id="cab-to-label" style="color:var(--text)">—</span>
+    <h2><i data-i="spline"></i>Conexión</h2>
+    <div class="cab-par">
+      <span id="cab-from-label">—</span>
+      <i data-i="arrow-left-right"></i>
+      <span id="cab-to-label">—</span>
     </div>
     <div class="modal-row">
       <div class="fgroup">
@@ -513,7 +583,7 @@ main { display:flex; flex:1; overflow:hidden; }
     </div>
     <div class="modal-foot">
       <button class="mbtn cancel" onclick="closeCabModal()">Cancelar</button>
-      <button class="mbtn save" onclick="saveCable()">💾 Guardar</button>
+      <button class="mbtn save" onclick="saveCable()">Guardar conexión</button>
     </div>
   </div>
 </div>
@@ -522,7 +592,7 @@ main { display:flex; flex:1; overflow:hidden; }
 <!-- ── AREA MODAL ──────────────────────────────────────────── -->
 <div class="modal-bg" id="area-modal">
   <div class="modal" style="width:340px">
-    <h2 id="area-modal-title">📍 Nombrar Área</h2>
+    <h2><i data-i="square-dashed"></i><span id="area-modal-title">Nueva área</span></h2>
     <div class="fgroup">
       <label>Nombre del sector</label>
       <input type="text" id="a-name" placeholder="Sala de Servidores, Recepción, Oficina…">
@@ -532,9 +602,9 @@ main { display:flex; flex:1; overflow:hidden; }
       <div id="a-color-swatches" style="display:flex;gap:8px;flex-wrap:wrap;padding:4px 0"></div>
     </div>
     <div class="modal-foot">
-      <button class="mbtn cancel" id="a-btn-del" style="display:none;border-color:var(--danger);color:var(--danger)" onclick="deleteAreaFromModal()">🗑️ Eliminar</button>
+      <button class="mbtn peligro" id="a-btn-del" style="display:none" onclick="deleteAreaFromModal()"><i data-i="trash-2"></i>Eliminar</button>
       <button class="mbtn cancel" onclick="closeAreaModal()">Cancelar</button>
-      <button class="mbtn save" onclick="saveArea()">Guardar</button>
+      <button class="mbtn save" onclick="saveArea()">Guardar área</button>
     </div>
   </div>
 </div>
@@ -546,19 +616,33 @@ main { display:flex; flex:1; overflow:hidden; }
 <script>
 // ── CONFIG ────────────────────────────────────────────────
 const TYPES = {
-  server:  { label:'Servidor',        icon:'🖥️',  color:'#ef4444' },
-  switch:  { label:'Switch',          icon:'🔀',  color:'#3b82f6' },
-  router:  { label:'Router / Modem',  icon:'📡',  color:'#8b5cf6' },
-  ap:      { label:'Access Point',    icon:'📶',  color:'#06b6d4' },
-  pc:      { label:'PC / Workstation',icon:'🖱️',  color:'#22c55e' },
-  laptop:  { label:'Laptop',          icon:'💻',  color:'#84cc16' },
-  printer: { label:'Impresora',       icon:'🖨️',  color:'#f59e0b' },
-  camera:  { label:'Cámara IP',       icon:'📷',  color:'#f97316' },
-  fiber:   { label:'Nodo Fibra',      icon:'🔆',  color:'#67e8f9' },
-  ups:     { label:'UPS',             icon:'🔋',  color:'#a78bfa' },
-  phone:   { label:'Teléfono IP',     icon:'📞',  color:'#fb7185' },
-  other:   { label:'Otro',            icon:'📦',  color:'#94a3b8' }
+  server:  { label:'Servidor',         icon:'server',           color:'#5B3CC4' },
+  switch:  { label:'Switch',           icon:'network',          color:'#2B59C3' },
+  router:  { label:'Router / módem',   icon:'router',           color:'#8A3FA8' },
+  ap:      { label:'Access point',     icon:'wifi',             color:'#0E7490' },
+  pc:      { label:'PC',               icon:'monitor',          color:'#334155' },
+  laptop:  { label:'Notebook',         icon:'laptop',           color:'#475569' },
+  printer: { label:'Impresora',        icon:'printer',          color:'#B45309' },
+  camera:  { label:'Cámara IP',        icon:'cctv',             color:'#9A3412' },
+  fiber:   { label:'Nodo de fibra',    icon:'cable',            color:'#0F766E' },
+  ups:     { label:'UPS',              icon:'battery-charging', color:'#6D28D9' },
+  phone:   { label:'Teléfono IP',      icon:'phone',            color:'#BE185D' },
+  other:   { label:'Otro',             icon:'box',              color:'#64748B' }
 };
+
+// ── ÍCONOS (Lucide) ───────────────────────────────────────
+function ico(name, cls) {
+  const lib = window.lucide && window.lucide.icons;
+  let node = lib && lib[name.replace(/(^|-)(\w)/g, (_, a, b) => b.toUpperCase())];
+  if (!node) return '';
+  if (node[0] === 'svg') node = node[2];
+  const hijos = node.map(([t, at]) => '<' + t + ' ' + Object.entries(at).map(([k, v]) => k + '="' + v + '"').join(' ') + '/>').join('');
+  return '<svg class="i ' + (cls || '') + '" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + hijos + '</svg>';
+}
+function hidratarIconos(root) {
+  (root || document).querySelectorAll('i[data-i]').forEach(el => { el.outerHTML = ico(el.dataset.i, el.className); });
+}
+hidratarIconos();
 
 const CABLE_TYPES = {
   eth:    { label:'Ethernet',     color:'#3b82f6', dash:'' },
@@ -678,12 +762,12 @@ async function saveToFirebase() {
       savedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
     const ts = new Date().toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit' });
-    setSyncStatus('ok', `Guardado ✓ ${ts}`);
+    setSyncStatus('ok', `Mapa guardado a las ${ts}`);
     return true;
   } catch(e) {
     const msg = e.code === 'permission-denied'
-      ? '🔒 Sin permisos — ponete las Rules en Firebase Console'
-      : '❌ ' + (e.code || e.message);
+      ? 'Sin permiso para guardar: revisá las reglas de Firebase'
+      : 'Error: ' + (e.code || e.message);
     setSyncStatus('error', msg);
     return false;
   }
@@ -706,12 +790,12 @@ async function loadFromFirebase() {
     S.seq     = d.seq || 1;
     _saveLocal();
     render();
-    const ts = d.savedAt?.toDate?.().toLocaleString('es-AR') || '';
-    setSyncStatus('ok', ts ? `Cargado ✓ ${ts}` : 'Cargado ✓');
+    const ts = d.savedAt?.toDate?.().toLocaleDateString('es-AR', { day:'numeric', month:'numeric', year:'numeric' }) || '';
+    setSyncStatus('ok', ts ? `Mapa guardado el ${ts}` : 'Mapa cargado');
   } catch(e) {
     const msg = e.code === 'permission-denied'
-      ? '🔒 Sin permisos — ponete las Rules en Firebase Console'
-      : '❌ ' + (e.code || e.message);
+      ? 'Sin permiso para leer: revisá las reglas de Firebase'
+      : 'Error: ' + (e.code || e.message);
     setSyncStatus('error', msg);
   }
 }
@@ -735,7 +819,9 @@ function setSyncStatus(s, customMsg) {
   render();
   loadFixedPlan();
   await loadFromFirebase(); // baja los datos de Firebase (puede tardar un segundo)
+  devLayer.classList.add('entrada');
   render();
+  setTimeout(() => devLayer.classList.remove('entrada'), 900);
 })();
 
 async function loadFixedPlan() {
@@ -815,6 +901,7 @@ function applyPlan(src, resetPan) {
 }
 
 function fitPlan() {
+  animarVista();
   const r = mapWrap.getBoundingClientRect();
   const sx = (r.width  - 40) / S.planW;
   const sy = (r.height - 40) / S.planH;
@@ -1032,11 +1119,11 @@ function setMode(m) {
     modeBar.classList.remove('show');
     mapWrap.style.cursor = '';
   } else {
-    modeBar.textContent = m === 'add'
-      ? '➕ Clic en el plano para ubicar el equipo — ESC para cancelar'
+    modeBar.innerHTML = (m === 'add'
+      ? ico('plus') + 'Hacé clic en el plano donde está el equipo'
       : m === 'area'
-        ? '📍 Clic y arrastrá para dibujar el sector — ESC para cancelar'
-        : '🔗 Clic en el equipo ORIGEN — ESC para cancelar';
+        ? ico('square-dashed') + 'Arrastrá sobre el plano para dibujar el sector'
+        : ico('spline') + 'Elegí el equipo de origen') + ' <kbd>Esc</kbd>';
     modeBar.classList.add('show');
     mapWrap.style.cursor = (m === 'add' || m === 'area') ? 'crosshair' : 'default';
   }
@@ -1057,14 +1144,14 @@ function buildTypeSelect() {
   const sel = document.getElementById('d-type');
   for (const [k, v] of Object.entries(TYPES)) {
     const o = document.createElement('option');
-    o.value = k; o.textContent = v.icon + ' ' + v.label;
+    o.value = k; o.textContent = v.label;
     sel.appendChild(o);
   }
 }
 
 function openDevModal(id) {
   S.editId = id || null;
-  document.getElementById('dev-modal-title').textContent = id ? '✏️ Editar Equipo' : '➕ Agregar Equipo';
+  document.getElementById('dev-modal-title').textContent = id ? 'Editar equipo' : 'Agregar equipo';
   const d = id ? S.devices.find(x => x.id === id) : null;
   document.getElementById('d-type').value  = d?.type  || 'pc';
   document.getElementById('d-name').value  = d?.name  || '';
@@ -1130,7 +1217,7 @@ function deleteDevice(id) {
 function startCable(id) {
   if (S.mode !== 'cable') setMode('cable'); // setMode resetea cabStart, por eso va ANTES
   S.cabStart = id;                          // asignar DESPUÉS de setMode
-  modeBar.textContent = '🔗 Ahora clic en el equipo DESTINO — ESC para cancelar';
+  modeBar.innerHTML = ico('spline') + 'Ahora elegí el equipo de destino <kbd>Esc</kbd>';
   modeBar.classList.add('show');
   renderDevMarkers();
 }
@@ -1286,7 +1373,7 @@ function buildAreaColorSwatches() {
 
 function openAreaModal(id) {
   S.editAreaId = id || null;
-  document.getElementById('area-modal-title').textContent = id ? '✏️ Editar Área' : '📍 Nombrar Área';
+  document.getElementById('area-modal-title').textContent = id ? 'Editar área' : 'Nueva área';
   document.getElementById('a-btn-del').style.display = id ? '' : 'none';
 
   const a = id ? S.areas.find(x => x.id === id) : null;
@@ -1351,7 +1438,7 @@ function renderDevMarkers() {
     el.style.top  = d.y + 'px';
     el.style.pointerEvents = 'all';
     el.innerHTML = `
-      <div class="ico" style="background:${T.color}22;border-color:${T.color}88">${T.icon}</div>
+      <div class="ico" style="color:${T.color}">${ico(T.icon)}</div>
       <div class="lbl">${esc(d.name)}</div>`;
 
     // Click
@@ -1447,11 +1534,12 @@ function renderDevList() {
     const el = document.createElement('div');
     el.className = 'dev-item' + (d.id === S.sel ? ' selected' : '');
     el.innerHTML = `
-      <div class="dev-dot" style="background:${T.color}"></div>
+      <div class="dev-chip" style="color:${T.color}">${ico(T.icon)}</div>
       <div class="dev-info">
         <b>${esc(d.name)}</b>
-        <small>${d.ip || d.mac || T.label}</small>
+        <small>${esc(d.ip || d.mac || T.label)}</small>
       </div>`;
+    el.dataset.id = d.id;
     el.onclick = () => { select(d.id); panTo(d); };
     list.appendChild(el);
   }
@@ -1465,8 +1553,8 @@ function renderCableList() {
     const t = S.devices.find(d => d.id === c.to);
     const CT = CABLE_TYPES[c.type] || CABLE_TYPES.eth;
     const el = document.createElement('div');
-    el.style.cssText = `padding:5px 8px;margin:2px 0;border-radius:4px;font-size:.72rem;cursor:pointer;border-left:3px solid ${CT.color};padding-left:8px;background:var(--bg)`;
-    el.innerHTML = `<span style="color:${CT.color}">${CT.label}</span> · ${esc(f?.name||'?')} ↔ ${esc(t?.name||'?')}`;
+    el.className = 'fila-chica';
+    el.innerHTML = `<span class="sw" style="background:${CT.color}"></span><span class="t">${esc(f?.name||'?')} – ${esc(t?.name||'?')}</span><small style="color:var(--muted)">${CT.label}</small>`;
     el.onclick = () => showCableDetail(c);
     wrap.appendChild(el);
   }
@@ -1478,13 +1566,8 @@ function renderAreaList() {
   document.getElementById('cnt-area').textContent = S.areas.length;
   for (const a of S.areas) {
     const el = document.createElement('div');
-    el.style.cssText = `padding:5px 8px;margin:2px 0;border-radius:4px;font-size:.75rem;
-      cursor:pointer;border-left:3px solid ${a.color};padding-left:8px;background:var(--bg);
-      display:flex;align-items:center;gap:8px;transition:opacity .15s;`;
-    el.innerHTML = `
-      <span style="width:10px;height:10px;border-radius:50%;background:${a.color};flex-shrink:0;display:inline-block"></span>
-      <span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.name)}</span>
-      <span style="color:var(--muted);font-size:.68rem">✏️</span>`;
+    el.className = 'fila-chica';
+    el.innerHTML = `<span class="sw" style="background:${a.color}"></span><span class="t">${esc(a.name)}</span>${ico('pencil')}`;
     el.onclick = () => openAreaModal(a.id);
     wrap.appendChild(el);
   }
@@ -1495,7 +1578,7 @@ function buildLegend() {
   for (const [, T] of Object.entries(TYPES)) {
     const el = document.createElement('div');
     el.className = 'leg-item';
-    el.innerHTML = `<div class="dev-dot" style="background:${T.color}"></div>${T.icon} ${T.label}`;
+    el.innerHTML = `<span style="color:${T.color};display:flex">${ico(T.icon)}</span>${T.label}`;
     wrap.appendChild(el);
   }
 }
@@ -1512,7 +1595,7 @@ function select(id) {
 function renderDetail(id) {
   const wrap = document.getElementById('detail-wrap');
   if (!id) {
-    wrap.innerHTML = '<div class="detail-empty"><div class="icon">🖱️</div><p>Seleccioná un equipo<br>para ver sus detalles</p></div>';
+    wrap.innerHTML = '<div class="detail-empty"><div class="icon">' + ico('mouse-pointer-click') + '</div><p>Elegí un equipo en el plano<br>para ver sus datos y su estado</p></div>';
     return;
   }
   const d = S.devices.find(x => x.id === id);
@@ -1522,12 +1605,11 @@ function renderDetail(id) {
 
   let html = `
     <div class="d-header">
-      <span class="big-ico">${T.icon}</span>
-      <div class="type-label" style="color:${T.color}">${T.label}</div>
+      <span class="big-ico" style="color:${T.color}">${ico(T.icon)}</span>
+      <div class="d-tit"><b>${esc(d.name)}</b><div class="type-label" style="color:${T.color}">${T.label}</div></div>
     </div>`;
 
   const fields = [
-    ['Nombre',          d.name],
     ['Responsable',     d.owner],
     ['Hostname',        d.host],
     ['Dirección IP',    d.ip,    'ip'],
@@ -1552,15 +1634,15 @@ function renderDetail(id) {
         <div class="conn-dot" style="background:${CT.color}"></div>
         <span>${esc(other?.name || '?')}</span>
         <small style="color:${CT.color}">${CT.label}</small>
-        <span class="conn-del" onclick="deleteCable('${c.id}')" title="Eliminar cable">✕</span>
+        <span class="conn-del" onclick="deleteCable('${c.id}')" title="Eliminar cable">${ico('x')}</span>
       </div>`;
     }
     html += '</div>';
   }
 
   html += `<div class="d-actions">
-    <button class="edit-btn" onclick="openDevModal('${id}')">✏️ Editar</button>
-    <button class="del-btn"  onclick="deleteDevice('${id}')">🗑️</button>
+    <button class="edit-btn" onclick="openDevModal('${id}')">${ico('pencil')}Editar</button>
+    <button class="del-btn"  onclick="deleteDevice('${id}')" title="Eliminar equipo" aria-label="Eliminar equipo">${ico('trash-2')}</button>
   </div>`;
 
   wrap.innerHTML = html;
@@ -1574,8 +1656,8 @@ function showCableDetail(c) {
 
   let rows = `
     <div class="d-header">
-      <span class="big-ico">🔗</span>
-      <div class="type-label" style="color:${CT.color}">${CT.label}</div>
+      <span class="big-ico" style="color:${CT.color}">${ico('spline')}</span>
+      <div class="d-tit"><b>Conexión</b><div class="type-label" style="color:${CT.color}">${CT.label}</div></div>
     </div>`;
   const cfields = [
     ['Desde',     f?.name || c.from],
@@ -1590,7 +1672,7 @@ function showCableDetail(c) {
     rows += `<div class="d-field"><label>${label}</label><div class="val">${esc(val)}</div></div>`;
   }
   rows += `<div class="d-actions">
-    <button class="del-btn" style="flex:1" onclick="deleteCable('${c.id}')">🗑️ Eliminar cable</button>
+    <button class="del-btn" style="flex:1" onclick="deleteCable('${c.id}')">${ico('trash-2')}Eliminar cable</button>
   </div>`;
 
   wrap.innerHTML = rows;
@@ -1603,10 +1685,10 @@ function showTip(d, e) {
   const T = TYPES[d.type] || TYPES.other;
   let rows = '';
   if (d.owner) rows += `<div class="row"><span>Responsable</span><span>${esc(d.owner)}</span></div>`;
-  if (d.ip)    rows += `<div class="row"><span>IP</span><span style="color:#22c55e">${esc(d.ip)}</span></div>`;
-  if (d.mac)   rows += `<div class="row"><span>MAC</span><span style="color:#60a5fa">${esc(d.mac)}</span></div>`;
+  if (d.ip)    rows += `<div class="row"><span>IP</span><span>${esc(d.ip)}</span></div>`;
+  if (d.mac)   rows += `<div class="row"><span>MAC</span><span>${esc(d.mac)}</span></div>`;
   if (d.host)  rows += `<div class="row"><span>Host</span><span>${esc(d.host)}</span></div>`;
-  tooltip.innerHTML = `<b>${T.icon} ${esc(d.name)}</b>${rows}`;
+  tooltip.innerHTML = `<b>${ico(T.icon)}${esc(d.name)}</b>${rows}`;
   tooltip.style.display = 'block';
   moveTip(e);
 }
@@ -1647,7 +1729,12 @@ function makeDraggable(el, device) {
 }
 
 // ── PAN TO DEVICE ─────────────────────────────────────────
+function animarVista() {
+  mapVp.classList.add('anim');
+  clearTimeout(animarVista._t); animarVista._t = setTimeout(() => mapVp.classList.remove('anim'), 420);
+}
 function panTo(d) {
+  animarVista();
   const r = mapWrap.getBoundingClientRect();
   S.pan.x = r.width  / 2 - d.x * S.zoom;
   S.pan.y = r.height / 2 - d.y * S.zoom;
@@ -1699,10 +1786,10 @@ function esc(s) {
 }
 
 function flashBtn(id, label) {
-  const btn = document.getElementById(id);
-  const orig = btn.textContent;
-  btn.textContent = label;
-  setTimeout(() => btn.textContent = orig, 1600);
+  const el = document.getElementById(id).querySelector('.lbl-t') || document.getElementById(id);
+  const orig = el.textContent;
+  el.textContent = label;
+  setTimeout(() => el.textContent = orig, 1600);
 }
 
 
