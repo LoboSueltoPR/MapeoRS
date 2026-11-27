@@ -28,10 +28,13 @@ function edIniciar() {
   const _save = saveToFirebase;
   saveToFirebase = function () { if (!edPuedeEditar()) { edAbrirLogin(); return Promise.resolve(false); } return _save.apply(this, arguments); };
 
+  document.addEventListener('mapa-cargado', edAplicarRelevados);   // el mapa se (re)cargó desde Firebase
+
   firebase.auth().onAuthStateChanged(u => edAplicar(!!u && u.email === EDITOR_EMAIL));
 
   fbDB.collection('maps').doc('altas').onSnapshot(snap => {
     ALTAS = snap.exists ? (snap.data().altas || []) : [];
+    edAplicarRelevados();
     edPintarPendientes();
   }, () => { ALTAS = []; edPintarPendientes(); });
 }
@@ -44,6 +47,7 @@ function edAplicar(editor) {
   b.title = editor ? 'Volver al modo lectura' : 'Desbloquear la edición del mapa';
   b.classList.toggle('active', editor);
   if (!editor) { setMode('sel'); closeDevModal(); closeAreaModal(); closeCabModal(); }
+  else edAplicarRelevados();
   edPintarPendientes();
 }
 
@@ -109,35 +113,59 @@ function edLugarLibre(area, k) {
   const paso = 46, cols = Math.max(1, Math.floor((area.w - 30) / paso));
   return { x: area.x + 30 + (k % cols) * paso, y: area.y + 48 + Math.floor(k / cols) * paso };
 }
+// Vuelca un registro de alta sobre el equipo del mapa (o crea uno nuevo en su área).
+// Se usa igual para mostrarlo al instante (sin guardar) y para incorporarlo (guardando).
+function edVolcar(a, nuevosPorArea) {
+  const mac = a.mac.toLowerCase();
+  let d = (a.dispositivo && S.devices.find(x => x.id === a.dispositivo))
+       || S.devices.find(x => x.relevadoMac === mac);
+  if (!d) {
+    const area = S.areas.find(x => x.name === a.area) || S.areas[0];
+    const ya = S.devices.filter(x => x.relevadoMac && x.relevadoArea === area.id).length;
+    const k = ya + (nuevosPorArea[area.id] = (nuevosPorArea[area.id] ?? -1) + 1);
+    const pos = edLugarLibre(area, k);
+    d = { id: 'D' + (S.seq++), type: a.tipo || 'pc', name: '', owner: '', host: '', ip: '', mask: '', mac: '', os: '', model: '', port: '', notes: '',
+          x: pos.x, y: pos.y, relevadoMac: mac, relevadoArea: area.id };
+    S.devices.push(d);
+  }
+  // Si otro equipo del mapa tenía esta IP o MAC, se la saca (la PC se registró en este)
+  for (const o of S.devices) if (o !== d) {
+    if (o.ip === a.ip) o.ip = '';
+    if ((o.mac || '').toLowerCase() === mac) o.mac = '';
+  }
+  d.ip = a.ip; d.mac = a.mac;
+  if (a.nombre) d.name = a.nombre; else if (!d.name) d.name = a.nombre_dhcp || 'Equipo nuevo';
+  if (a.responsable) d.owner = a.responsable;
+  if (!d.host && a.nombre_dhcp) d.host = a.nombre_dhcp;
+  if (a.so) d.os = a.so;
+  if (a.notas && !(d.notes || '').includes(a.notas)) d.notes = d.notes ? d.notes + '\n' + a.notas : a.notas;
+}
+
+// Muestra al instante lo registrado (para todos, sin guardar). Si la edición está desbloqueada, lo guarda.
+let _edGuardando = false;
+function edAplicarRelevados() {
+  const lista = edPendientes();
+  if (!lista.length) return;
+  const nuevos = {};
+  for (const a of lista) edVolcar(a, nuevos);
+  render();
+  if (edPuedeEditar() && !_edGuardando) edIncorporar(null);
+}
+
 async function edIncorporar(macs) {
   if (!edPuedeEditar()) { edAbrirLogin(); return; }
   const lista = edPendientes().filter(a => !macs || macs.includes(a.mac));
-  const nuevosPorArea = {};
+  if (!lista.length) return;
+  _edGuardando = true;
+  const nuevos = {};
   for (const a of lista) {
-    let d = a.dispositivo && S.devices.find(x => x.id === a.dispositivo);
-    if (!d) {
-      const area = S.areas.find(x => x.name === a.area) || S.areas[0];
-      const k = nuevosPorArea[area.id] = (nuevosPorArea[area.id] ?? -1) + 1;
-      const pos = edLugarLibre(area, k);
-      d = { id: 'D' + (S.seq++), type: a.tipo || 'pc', name: '', owner: '', host: '', ip: '', mask: '', mac: '', os: '', model: '', port: '', notes: '', x: pos.x, y: pos.y };
-      S.devices.push(d);
-    }
-    // Si otro equipo del mapa tenía esta IP o MAC, se la saca (la PC se registró en este)
-    for (const o of S.devices) if (o !== d) {
-      if (o.ip === a.ip) o.ip = '';
-      if ((o.mac || '').toLowerCase() === a.mac.toLowerCase()) o.mac = '';
-    }
-    d.ip = a.ip; d.mac = a.mac;
-    if (a.nombre) d.name = a.nombre; else if (!d.name) d.name = a.nombre_dhcp || 'Equipo nuevo';
-    if (a.responsable) d.owner = a.responsable;
-    if (!d.host && a.nombre_dhcp) d.host = a.nombre_dhcp;
-    if (a.so) d.os = a.so;
-    if (a.notas) d.notes = d.notes ? d.notes + '\n' + a.notas : a.notas;
+    edVolcar(a, nuevos);
     S.altasHechas = [...(S.altasHechas || []), a.mac.toLowerCase()];
   }
   render(); saveStorage();
   const ok = await saveToFirebase();
-  if (!ok) alert('Se incorporaron en esta pantalla pero no se pudieron guardar. Probá con Guardar.');
+  _edGuardando = false;
+  if (!ok) alert('Los equipos relevados se ven en el mapa pero no se pudieron guardar. Probá con Guardar.');
   edPintarPendientes();
 }
 

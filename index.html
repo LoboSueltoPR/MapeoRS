@@ -793,6 +793,7 @@ async function loadFromFirebase() {
     S.altasHechas = Array.isArray(d.altasHechas) ? d.altasHechas : [];
     _saveLocal();
     render();
+    document.dispatchEvent(new Event('mapa-cargado'));
     const ts = d.savedAt?.toDate?.().toLocaleDateString('es-AR', { day:'numeric', month:'numeric', year:'numeric' }) || '';
     setSyncStatus('ok', ts ? `Mapa guardado el ${ts}` : 'Mapa cargado');
   } catch(e) {
