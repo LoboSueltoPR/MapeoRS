@@ -225,6 +225,49 @@ function estPintarDetalle(id) {
   div.innerHTML = `<label>Estado de red</label><div class="val"><span class="estado-tag ${cls}">${txt}</span>${extra.map(x => `<span class="estado-sub">${x}</span>`).join('')}</div>`;
   const header = wrap.querySelector('.d-header');
   header ? header.after(div) : wrap.prepend(div);
+  if (h?.ip) estPintarHistorial(div, h.ip, id);
+}
+
+// ── Historial de conexión (últimos 14 días, lo sube el pfSense cada 10 min) ──
+let EST_HIST = null, EST_HIST_TS = 0;
+async function estCargarHistorial() {
+  if (EST_HIST && Date.now() - EST_HIST_TS < 5 * 60 * 1000) return EST_HIST;
+  if (typeof fbDB === 'undefined' || !fbDB) return null;
+  const snap = await fbDB.collection('maps').doc('historial').get();
+  EST_HIST = snap.exists ? snap.data() : null; EST_HIST_TS = Date.now();
+  return EST_HIST;
+}
+function estHHMM(m) { return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+async function estPintarHistorial(contenedor, ip, id) {
+  let H; try { H = await estCargarHistorial(); } catch (e) { return; }
+  if (!H || !Array.isArray(H.dias) || S.sel !== id || !contenedor.isConnected) return;
+  contenedor.parentNode.querySelector('.est-hist')?.remove();
+  const fila = (H.ips || {})[ip] || [];
+  const ini = EST_CFG.horario.desde * 60, fin = EST_CFG.horario.hasta * 60;
+  const pct = m => (m / 1440 * 100).toFixed(2) + '%';
+  const todas = Object.values(H.ips || {});
+  let inicio = H.dias.findIndex((_, i) => todas.some(f => f && f[i]));   // primer día con registro
+  if (inicio < 0) inicio = H.dias.length - 1;
+  let filas = '', minutosHabiles = 0, diasHabiles = 0;
+  const ult = H.dias.length - 1;
+  for (let i = ult; i >= inicio; i--) {
+    const f = new Date(H.dias[i] + 'T12:00:00');
+    const habil = EST_CFG.horario.dias.includes(f.getDay()), sinReg = i < inicio;
+    const tramos = String(fila[i] || '').split(',').filter(Boolean).map(t => t.split('-').map(Number)).filter(t => t.length === 2 && t.every(Number.isFinite));
+    if (habil && !sinReg && i < ult) { diasHabiles++; for (const [a, b] of tramos) minutosHabiles += Math.max(0, Math.min(b + 2, fin) - Math.max(a, ini)); }
+    const etiqueta = f.toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric' }).replace('.', '');
+    filas += `<div class="eh-fila${habil ? '' : ' finde'}${sinReg ? ' sinreg' : ''}"${sinReg ? ' title="Todavía no había registro"' : ''}><span class="eh-dia">${esc(etiqueta)}</span><div class="eh-barra">` +
+      `<i class="eh-ofi" style="left:${pct(ini)};width:${pct(fin - ini)}"></i>` +
+      tramos.map(([a, b]) => `<i class="eh-on" style="left:${pct(a)};width:max(2px,${pct(b - a + 2)})" title="${estHHMM(a)} a ${estHHMM(Math.min(b + 2, 1439))}"></i>`).join('') +
+      `</div></div>`;
+  }
+  const prom = diasHabiles ? Math.round(minutosHabiles / diasHabiles / 6) / 10 : 0;
+  const box = document.createElement('div');
+  box.className = 'd-field est-hist';
+  box.innerHTML = `<label>${ult - inicio < 1 ? 'Conexión de hoy' : `Conexión, últimos ${ult - inicio + 1} días`}</label>
+    <div class="eh">${filas}<div class="eh-eje"><span></span><div><b style="left:0">0</b><b style="left:${pct(ini)}">${EST_CFG.horario.desde}</b><b style="left:${pct(fin)}">${EST_CFG.horario.hasta}</b><b style="left:${pct(1200)}">20</b></div></div></div>
+    <span class="estado-sub">${!diasHabiles ? 'El promedio aparece cuando haya un día hábil completo.' : fila.some(Boolean) ? `En horario de oficina estuvo conectada ${String(prom).replace('.', ',')} h por día hábil, en promedio.` : 'Sin conexiones registradas en estos días.'} El registro arrancó el ${esc(new Date(H.dias[inicio] + 'T12:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }))}.</span>`;
+  contenedor.after(box);
 }
 
 // ── Panel de estado: todos los equipos que controla el monitor ─
@@ -324,6 +367,19 @@ function estInyectarUI() {
       border-radius:var(--r); background:var(--papel2); color:var(--grafito); font-size:.8rem; cursor:pointer; text-align:left; transition:border-color .15s, color .15s; }
     .red-liberar:hover { border-color:var(--grafito); color:var(--tinta); } .red-liberar b { font-family:var(--display); color:var(--tinta); font-size:.95rem; }
     .red-liberar .i { width:15px; height:15px; }
+    .eh { display:flex; flex-direction:column; gap:3px; margin-top:2px; }
+    .eh-fila { display:grid; grid-template-columns:44px 1fr; align-items:center; gap:6px; }
+    .eh-dia { font-size:.68rem; color:var(--grafito); font-variant-numeric:tabular-nums; text-transform:capitalize; }
+    .eh-fila.finde .eh-dia { color:var(--off); }
+    .eh-fila.sinreg { opacity:.35; } .eh-fila.sinreg .eh-barra { background:repeating-linear-gradient(-45deg, var(--papel2) 0 3px, transparent 3px 6px); }
+    .eh-barra { position:relative; height:9px; background:var(--papel2); border-radius:3px; overflow:hidden; }
+    .eh-barra i { position:absolute; top:0; bottom:0; }
+    .eh-ofi { background:var(--linea); opacity:.55; }
+    .eh-on { background:var(--ok); border-radius:2px; }
+    .eh-eje { display:grid; grid-template-columns:44px 1fr; gap:6px; }
+    .eh-eje div { position:relative; height:12px; }
+    .eh-eje b { position:absolute; transform:translateX(-50%); font-size:.62rem; font-weight:400; color:var(--off); font-family:var(--mono); }
+    .eh-eje b:first-child { transform:none; }
     .red-nota code { font-family:var(--mono); color:var(--tinta); }
   `;
   document.head.appendChild(css);

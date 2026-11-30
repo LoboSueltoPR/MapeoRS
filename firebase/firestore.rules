@@ -16,6 +16,13 @@ service cloud.firestore {
                    && request.resource.data.keys().hasOnly(['ts', 'fuente', 'duracion_s', 'resumen', 'hosts', 'no_registrados', 'gateways']);
     }
 
+    // Historial de conexion por equipo (ultimos 14 dias; el completo queda en el pfSense /var/db/historial_red)
+    match /maps/historial {
+      allow read: if true;
+      allow write: if request.resource.data.fuente == 'pfsense-rs1'
+                   && request.resource.data.keys().hasOnly(['ts', 'fuente', 'dias', 'ips']);
+    }
+
     // Equipos registrados desde cada PC con http://192.168.1.17/alta.php (temporal, mientras dure el relevamiento)
     match /maps/altas {
       allow read: if true;
