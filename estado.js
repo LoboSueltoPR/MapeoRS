@@ -9,10 +9,11 @@
 // Fuera de horario de oficina los equipos apagados se ven en gris, no en rojo.
 
 const EST_CFG = {
-  horario: { dias: [1, 2, 3, 4, 5], desde: 7, hasta: 16 }, // lun a vie, 7 a 16 h
+  horario: { dias: [1, 2, 3, 4, 5], desde: 8, hasta: 14 }, // lun a vie, 8 a 14 h (desde las 12 la gente se va yendo)
   monitorViejoMin: 6,       // sin datos hace más de esto → aviso
   sectorVentanaMin: 15,     // para "sector caído": los equipos estaban arriba hace menos de esto
   sectorMinEquipos: 2,
+  sectorSimultaneoMin: 5,   // un corte tira todo el sector junto; si se apagaron de a uno (gente yéndose) no es caída
   urlLocal: 'http://192.168.1.17/estado_red.json' // respaldo solo si la página se abre por http dentro de la red
 };
 
@@ -71,13 +72,14 @@ function estSectores() {
   for (const d of S.devices) {
     const a = estAreaDe(d); if (!a) continue;
     const h = estHostDe(d); if (!h) continue;
-    const s = r[a.id] || (r[a.id] = { total: 0, up: 0, recienCaidos: 0 });
+    const s = r[a.id] || (r[a.id] = { total: 0, up: 0, recienCaidos: 0, caidas: [] });
     s.total++;
     if (h.up) s.up++;
-    else if (h.ultimo_arriba && ahora - h.ultimo_arriba < EST_CFG.sectorVentanaMin * 60) s.recienCaidos++;
+    else if (h.ultimo_arriba && ahora - h.ultimo_arriba < EST_CFG.sectorVentanaMin * 60) { s.recienCaidos++; s.caidas.push(Number(h.caido_desde) || ahora); }
   }
   for (const s of Object.values(r)) {
-    s.caido = !estMonitorViejo() && s.total >= EST_CFG.sectorMinEquipos && s.up === 0 && s.recienCaidos === s.total;
+    const juntos = s.caidas.length && Math.max(...s.caidas) - Math.min(...s.caidas) <= EST_CFG.sectorSimultaneoMin * 60;
+    s.caido = !estMonitorViejo() && s.total >= EST_CFG.sectorMinEquipos && s.up === 0 && s.recienCaidos === s.total && juntos;
   }
   return r;
 }
