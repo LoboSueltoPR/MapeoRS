@@ -33,6 +33,11 @@ function estHace(ts) {
   if (s < 172800) return 'hace ' + Math.round(s / 3600) + ' h';
   return 'hace ' + Math.round(s / 86400) + ' días';
 }
+// Equipos sin conexion hace mas de N dias: candidatos a liberar su IP del DHCP
+const EST_LIBERAR_DIAS = 30;
+function estSinUso(h) { return h && !h.up && (!h.ultimo_arriba || Date.now() / 1000 - h.ultimo_arriba > EST_LIBERAR_DIAS * 86400); }
+function estDesde() { const t = Number(EST?.resumen?.historial_desde); return t ? new Date(t * 1000).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }) : '27/11'; }
+function estVisto(h) { return h.up ? 'ahora' : h.ultimo_arriba ? estHace(h.ultimo_arriba) : 'nunca desde el ' + estDesde(); }
 function estHora(ts) { return ts ? new Date(ts * 1000).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—'; }
 
 // Busca el host del monitor que corresponde a un equipo del mapa
@@ -208,7 +213,8 @@ function estPintarDetalle(id) {
   const txt = { up: 'En línea', down: 'Sin respuesta', off: 'Apagado (fuera de horario)', nodata: 'Sin datos' }[cls];
   const extra = [];
   if (h) {
-    if (cls === 'down' || cls === 'off') extra.push(h.ultimo_arriba ? `Visto por última vez ${estHace(h.ultimo_arriba)} (${estHora(h.ultimo_arriba)})` : 'No respondió desde que se instaló el monitor (27/11/2026)');
+    if (cls === 'down' || cls === 'off') extra.push(h.ultimo_arriba ? `Visto por última vez ${estHace(h.ultimo_arriba)} (${estHora(h.ultimo_arriba)})` : `Sin conexión desde el ${estDesde()} (inicio del registro)`);
+    if (estSinUso(h)) extra.push(`Más de ${EST_LIBERAR_DIAS} días sin conectarse: su IP se puede liberar`);
     if (h.mac_distinta) extra.push(`En la red aparece con otra MAC: ${esc(h.mac_distinta)}`);
     if (!d.ip) extra.push(`IP según el DHCP: ${esc(h.ip)}`);
   } else extra.push('Para ver su estado, editalo y elegí su IP en «Elegir de la red».');
@@ -231,10 +237,14 @@ function estPintarPanel() {
   const enMapa = {};
   for (const d of S.devices) { const h = estHostDe(d); if (h) enMapa[h.ip] = d; }
   const filas = Object.entries(EST.hosts || {}).map(([ip, h]) => ({ ip, ...h, dev: enMapa[ip] }))
-    .filter(x => filtro === 'todos' || (filtro === 'up' ? x.up : filtro === 'down' ? !x.up : !x.dev))
+    .filter(x => filtro === 'todos' || (filtro === 'up' ? x.up : filtro === 'down' ? !x.up : filtro === 'liberar' ? estSinUso(x) : !x.dev))
     .filter(x => !q || [x.ip, x.mac, x.nombre, x.dev?.name].join(' ').toLowerCase().includes(q))
-    .sort((a, b) => (b.up - a.up) || a.ip.localeCompare(b.ip, undefined, { numeric: true }));
-  let html = `<div class="red-meta">${filas.length} equipos · actualizado ${esc(estHace(Number(EST.ts)))} · fuente: ${esc(EST_FUENTE)}</div>`;
+    .sort(filtro === 'liberar' ? ((a, b) => (a.ultimo_arriba || 0) - (b.ultimo_arriba || 0) || a.ip.localeCompare(b.ip, undefined, { numeric: true }))
+      : ((a, b) => (b.up - a.up) || a.ip.localeCompare(b.ip, undefined, { numeric: true })));
+  const nLib = Object.values(EST.hosts || {}).filter(estSinUso).length;
+  let html = filtro === 'liberar' ? '' : `<button type="button" class="red-liberar" onclick="document.getElementById('red-filtro').value='liberar';estPintarPanel()">${ico('archive-x')}<b>${nLib}</b> IPs sin uso hace más de ${EST_LIBERAR_DIAS} días · ver para liberar</button>`;
+  if (filtro === 'liberar') html += `<p class="red-nota" style="margin:0 0 10px">${ico('info')}<span>Registradas en el DHCP pero sin conectarse hace más de ${EST_LIBERAR_DIAS} días (el registro arranca el ${estDesde()}). Las más viejas primero. Se liberan a pedido desde SoporteRS1.</span></p>`;
+  html += `<div class="red-meta">${filas.length} equipos · actualizado ${esc(estHace(Number(EST.ts)))} · fuente: ${esc(EST_FUENTE)}</div>`;
   html += '<table class="red-tabla"><thead><tr><th>Estado</th><th>IP / MAC</th><th>Nombre en el DHCP</th><th>En el mapa</th><th>Visto</th></tr></thead><tbody>';
   for (const x of filas) {
     const c = x.up ? 'up' : (estEnHorario() ? 'down' : 'off');
@@ -242,7 +252,7 @@ function estPintarPanel() {
       <td><code>${esc(x.ip)}</code><small>${esc(x.mac || '')}</small></td>
       <td>${esc(x.nombre || '—')}</td>
       <td>${x.dev ? `<a href="#" onclick="estIrA('${esc(x.dev.id)}');return false">${ico('map-pin')}${esc(x.dev.name)}</a>` : '<span class="nada">—</span>'}</td>
-      <td class="visto">${x.up ? 'ahora' : (x.ultimo_arriba ? esc(estHace(x.ultimo_arriba)) : 'nunca')}</td></tr>`;
+      <td class="visto">${esc(estVisto(x))}</td></tr>`;
   }
   html += '</tbody></table>';
   const nr = Object.entries(EST.no_registrados || {});
@@ -308,6 +318,10 @@ function estInyectarUI() {
     .red-tabla a:hover { text-decoration:underline; } .red-tabla a .i { width:13px; height:13px; }
     .red-tabla .nada { color:var(--off); } .red-tabla .visto { color:var(--grafito); white-space:nowrap; }
     .red-nota { display:flex; gap:8px; margin-top:12px; font-size:.78rem; color:var(--grafito); }
+    .red-liberar { display:flex; align-items:center; gap:7px; width:100%; margin-bottom:10px; padding:9px 12px; border:1px dashed var(--linea);
+      border-radius:var(--r); background:var(--papel2); color:var(--grafito); font-size:.8rem; cursor:pointer; text-align:left; transition:border-color .15s, color .15s; }
+    .red-liberar:hover { border-color:var(--grafito); color:var(--tinta); } .red-liberar b { font-family:var(--display); color:var(--tinta); font-size:.95rem; }
+    .red-liberar .i { width:15px; height:15px; }
     .red-nota code { font-family:var(--mono); color:var(--tinta); }
   `;
   document.head.appendChild(css);
@@ -330,7 +344,7 @@ function estInyectarUI() {
       <input type="text" id="red-buscar" placeholder="Buscar por IP, MAC o nombre" oninput="estPintarPanel()">
       <select id="red-filtro" onchange="estPintarPanel()">
         <option value="todos">Todos</option><option value="up">En línea</option>
-        <option value="down">Sin respuesta</option><option value="sinmapa">Sin ubicar en el mapa</option>
+        <option value="down">Sin respuesta</option><option value="sinmapa">Sin ubicar en el mapa</option><option value="liberar">Para liberar (+30 días)</option>
       </select>
     </div>
     <div id="red-lista" style="overflow:auto;flex:1"></div>
