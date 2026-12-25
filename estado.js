@@ -88,13 +88,13 @@ function estSectores() {
 function estIniciar() {
   estInyectarUI();
   if (typeof fbDB !== 'undefined' && fbDB) {
-    fbDB.collection('maps').doc('estado').onSnapshot(snap => {
+    sesionLista.then(() => fbDB.collection('maps').doc('estado').onSnapshot(snap => {
       if (!snap.exists) { EST_ERR = 'El monitor todavía no publicó datos'; estRespaldoLocal(); return; }
       EST = snap.data(); EST_ERR = null; EST_FUENTE = 'Firebase'; estRefrescar();
     }, err => {
-      EST_ERR = err.code === 'permission-denied' ? 'Falta la regla de Firebase para maps/estado' : (err.code || err.message);
+      EST_ERR = err.code === 'permission-denied' ? 'Esta cuenta no tiene permiso para ver el estado de la red' : (err.code || err.message);
       estRespaldoLocal();
-    });
+    }));
   } else {
     EST_ERR = 'Firebase no disponible'; estRespaldoLocal();
   }

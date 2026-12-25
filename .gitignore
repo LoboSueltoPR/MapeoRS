@@ -1,2 +1,4 @@
 .claude/
 *.local.json
+# Copia vieja del mapa: la app no la usa
+data.json
