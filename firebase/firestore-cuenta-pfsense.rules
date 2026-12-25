@@ -1,0 +1,75 @@
+// REGLAS FINALES: el pfSense escribe con su propia cuenta. TODAVÍA NO SE PUBLICAN.
+// firebase.json sigue apuntando a firestore.rules. Si se publica esto antes de cambiar
+// los scripts del pfSense, MapeoRS deja de recibir datos ("El monitor no manda datos").
+//
+// Pasos, en este orden:
+//   1. Consola de Firebase (mapeors) > Authentication > Agregar usuario, solo para el pfSense
+//      y con una contraseña larga y única. Copiar su UID.
+//   2. En el pfSense, guardar email y contraseña en un archivo fuera de la carpeta web y de
+//      cualquier repo, legible solo por root (chmod 600).
+//   3. En los scripts que escriben en Firestore (monitor_red.php, el que sube el historial y
+//      alta.php): pedir un token a
+//        POST https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=<apiKey>
+//        {"email": ..., "password": ..., "returnSecureToken": true}
+//      y mandar el idToken en cada pedido a Firestore: "Authorization: Bearer <idToken>".
+//      Dura 1 hora: conviene guardarlo y renovarlo al vencer, no pedir uno cada 2 minutos.
+//      Si alguno además LEE de Firestore, crear también el documento lectores/{UID}.
+//   4. Reemplazar PEGAR_UID_DEL_PFSENSE por el UID, copiar este archivo sobre firestore.rules
+//      y publicar. Verificar en MapeoRS que "Actualizado" siga avanzando.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Cuenta editora de MapeoRS
+    function esEditor() {
+      return request.auth != null
+        && request.auth.token.email == 'sistemas@regionsanitaria1.ar'
+        && request.auth.uid == '1lIGYooJ2BYQNhcNaLQgQh7WYhM2';
+    }
+
+    // Estar logueado NO alcanza: el alta de cuentas por API es pública (la apiKey viaja en
+    // la página). Para que alguien mire sin editar: crear su usuario en Authentication y un
+    // documento lectores/{uid} desde la consola.
+    function puedeVer() {
+      return esEditor()
+        || (request.auth != null
+            && exists(/databases/$(database)/documents/lectores/$(request.auth.uid)));
+    }
+
+    // Cuenta del monitor. El uid evita que alguien cree antes una cuenta con ese email.
+    function esPfsense() {
+      return request.auth != null
+        && request.auth.uid == 'PEGAR_UID_DEL_PFSENSE';
+    }
+
+    // El mapa: solo lo edita el usuario editor (se desbloquea con contraseña en MapeoRS)
+    match /maps/shared {
+      allow read:  if puedeVer();
+      allow write: if esEditor();
+    }
+
+    // Estado de red que publica el pfSense de la Región (monitor_red.php, cada 2 min)
+    match /maps/estado {
+      allow read: if puedeVer();
+      allow write: if esPfsense()
+                   && request.resource.data.fuente == 'pfsense-rs1'
+                   && request.resource.data.keys().hasOnly(['ts', 'fuente', 'duracion_s', 'resumen', 'hosts', 'no_registrados', 'gateways']);
+    }
+
+    // Historial de conexion por equipo (ultimos 14 dias; el completo queda en el pfSense /var/db/historial_red)
+    match /maps/historial {
+      allow read: if puedeVer();
+      allow write: if esPfsense()
+                   && request.resource.data.fuente == 'pfsense-rs1'
+                   && request.resource.data.keys().hasOnly(['ts', 'fuente', 'dias', 'ips']);
+    }
+
+    // Equipos registrados desde cada PC con http://192.168.1.17/alta.php (temporal, mientras dure el relevamiento)
+    match /maps/altas {
+      allow read: if puedeVer();
+      allow write: if esPfsense()
+                   && request.resource.data.fuente == 'pfsense-rs1'
+                   && request.resource.data.keys().hasOnly(['ts', 'fuente', 'altas']);
+    }
+  }
+}

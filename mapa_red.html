@@ -739,6 +739,10 @@ const FB_CONFIG = {
 const PLAN_IMG = 'plano.png';
 
 let fbDB = null;
+// Los datos solo se leen con sesión iniciada: edicion.js la resuelve al ingresar
+let abrirSesion;
+let mapaCargado = false;   // hasta que baje el mapa no se puede guardar: se pisaría con uno vacío o viejo
+const sesionLista = new Promise(r => abrirSesion = r);
 const FB_REF = () => fbDB.collection('maps').doc('shared');
 
 function initFirebase() {
@@ -753,6 +757,7 @@ function initFirebase() {
 // Sube todo como un JSON a Firestore
 async function saveToFirebase() {
   if (!fbDB) { setSyncStatus('error', 'Firebase no disponible'); return false; }
+  if (!mapaCargado) { setSyncStatus('error', 'El mapa no terminó de cargar: recargá la página antes de guardar'); return false; }
   setSyncStatus('saving');
   try {
     await FB_REF().set({
@@ -781,6 +786,7 @@ async function loadFromFirebase() {
   setSyncStatus('loading');
   try {
     const snap = await FB_REF().get();
+    mapaCargado = true;
     if (!snap.exists) {
       setSyncStatus('ok', 'Sin datos guardados aún');
       return;
@@ -798,7 +804,7 @@ async function loadFromFirebase() {
     setSyncStatus('ok', ts ? `Mapa guardado el ${ts}` : 'Mapa cargado');
   } catch(e) {
     const msg = e.code === 'permission-denied'
-      ? 'Sin permiso para leer: revisá las reglas de Firebase'
+      ? 'Esta cuenta no tiene permiso para ver el mapa'
       : 'Error: ' + (e.code || e.message);
     setSyncStatus('error', msg);
   }
@@ -817,11 +823,13 @@ function setSyncStatus(s, customMsg) {
 (async function boot() {
   buildTypeSelect();
   buildLegend();
-  loadStorage();       // carga local inmediata como fallback
   bindEvents();
   initFirebase();
   render();
   loadFixedPlan();
+  await sesionLista;   // sin sesión no se muestra nada, tampoco lo guardado en este navegador
+  loadStorage();       // carga local inmediata como fallback
+  render();
   await loadFromFirebase(); // baja los datos de Firebase (puede tardar un segundo)
   devLayer.classList.add('entrada');
   render();
